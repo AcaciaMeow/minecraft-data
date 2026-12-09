@@ -1,0 +1,112 @@
+:root {
+  --n-50: #fafafa;
+  --n-100: #f5f5f5;
+  --n-200: #e5e5e5;
+  --n-300: #d4d4d4;
+  --n-400: #a3a3a3;
+  --n-500: #737373;
+  --n-600: #525252;
+  --n-700: #404040;
+  --n-800: #262626;
+  --n-900: #171717;
+  --n-950: #0a0a0a;
+  --bg: var(--n-50);
+  --surface: #fff;
+  --surface-2: var(--n-100);
+  --surface-3: var(--n-200);
+  --ink: var(--n-900);
+  --muted: var(--n-500);
+  --muted-strong: var(--n-600);
+  --syntax-field: color-mix(in srgb, #3b82f6 60%, var(--ink));
+  --syntax-value: color-mix(in srgb, #22c55e 55%, var(--ink));
+  --syntax-operator: color-mix(in srgb, #f59e0b 65%, var(--ink));
+  --syntax-keyword: color-mix(in srgb, #a855f7 55%, var(--ink));
+  --syntax-function: color-mix(in srgb, #0d9488 60%, var(--ink));
+  --line: var(--n-200);
+  --line-strong: var(--n-300);
+  --subtable-line: color-mix(in srgb, var(--line-strong) 50%, transparent);
+  --hover: var(--n-100);
+  --active: var(--n-200);
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --warning-bg: #fef9c3;
+  --warning-text: #854d0e;
+  --yes-bg: #dcfce7;
+  --yes-text: #166534;
+  --no-bg: #fee2e2;
+  --no-text: #991b1b;
+  --rarity-common-bg: var(--surface-2);
+  --rarity-common-text: var(--muted-strong);
+  --rarity-uncommon-bg: #fef9c3;
+  --rarity-uncommon-text: #854d0e;
+  --rarity-rare-bg: #cffafe;
+  --rarity-rare-text: #0e7490;
+  --rarity-epic-bg: #fae8ff;
+  --rarity-epic-text: #a21caf;
+  --radius: 4px;
+  --shadow-popover: 0 18px 44px rgb(0 0 0 / 14%), 0 2px 8px rgb(0 0 0 / 6%);
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, sfmono-regular, menlo, consolas, monospace;
+
+  /* Table layout. The length tokens are also read by src/lib/table-metrics.ts. */
+  --table-font-size: 12.5px;
+  --row-height: 33px;
+  --cell-pad-x: 10px;
+  --cell-border: 1px;
+  --subcell-pad-y: 1px;
+  --subcell-pad-x: 8px;
+  --subcell-border: 1px;
+  --bool-min-width: 34px;
+  --bool-pad-x: 6px;
+  --map-dot-size: 9px;
+  --family-icon-size: 16px;
+  --family-icon-gap: 4px;
+  --block-emoji-size: 16px;
+  --header-height: calc(2.9 * var(--table-font-size));
+  --th-pad-start: 10px;
+  --th-pad-end: 7px;
+  --th-gap: 3px;
+  --th-sort-gap: 4px;
+  --sort-icon-size: 12px;
+  --filter-trigger-size: 22px;
+
+  /* Chrome shared outside the table. */
+  --app-header-height: 58px;
+  --app-header-border: 1px;
+  --search-control-height: 44px;
+
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --bg: var(--n-950);
+  --surface: var(--n-900);
+  --surface-2: var(--n-800);
+  --surface-3: var(--n-700);
+  --ink: var(--n-100);
+  --muted: var(--n-400);
+  --muted-strong: var(--n-300);
+  --line: var(--n-800);
+  --line-strong: var(--n-700);
+  --subtable-line: color-mix(in srgb, var(--line-strong) 50%, transparent);
+  --hover: var(--n-800);
+  --active: var(--n-700);
+  --danger: #f87171;
+  --danger-soft: #2a1313;
+  --warning-bg: rgb(255 255 85 / 14%);
+  --warning-text: #ff5;
+  --yes-bg: rgb(34 197 94 / 16%);
+  --yes-text: #86efac;
+  --no-bg: rgb(239 68 68 / 16%);
+  --no-text: #fca5a5;
+  --rarity-common-bg: rgb(255 255 255 / 10%);
+  --rarity-common-text: #fff;
+  --rarity-uncommon-bg: rgb(255 255 85 / 14%);
+  --rarity-uncommon-text: #ff5;
+  --rarity-rare-bg: rgb(85 255 255 / 14%);
+  --rarity-rare-text: #5ff;
+  --rarity-epic-bg: rgb(255 85 255 / 14%);
+  --rarity-epic-text: #f5f;
+}

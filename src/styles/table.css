@@ -1,0 +1,1019 @@
+/* Table */
+
+.table-area {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--table-font-size);
+}
+
+/* Only the table scrolls horizontally; the page owns vertical scrolling. The hidden Y axis
+   keeps fractional row rounding from spawning a vertical scrollbar next to the horizontal one. */
+.table-scroll {
+  overflow: auto hidden;
+}
+
+/* Sticky header, pinned above the pane so it follows the page scroll while the columns
+   scroll horizontally beneath it. Tucks under the app header's border so the two 1px lines
+   read as one when pinned. The background lives on the pin and the track, so the bar only
+   spans the table's actual columns. */
+.table-head {
+  position: sticky;
+  top: calc(var(--app-header-height) - var(--app-header-border));
+  z-index: 5;
+  display: flex;
+
+  /* The header hosts the filter menus; the scrolling track clips its own content. */
+  overflow: visible;
+}
+
+/* The first column is not inside the scroller, so it cannot leave a seam. */
+.head-pin {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: var(--surface);
+}
+
+.head-pin .grid-cell {
+  height: 100%;
+  border-right: 1px solid var(--line-strong);
+}
+
+.head-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.head-track {
+  display: grid;
+  width: max-content;
+  background: var(--surface);
+}
+
+/* Single-axis scroll containers keep the header inside the scroller, so horizontal scrolling
+   is native. `clip` on the block axis leaves the page as the sticky reference. */
+.table-grid.is-single-axis .table-scroll {
+  overflow: auto clip;
+}
+
+.table-grid.is-single-axis .table-head {
+  width: max-content;
+}
+
+/* Without the pin wrapper, the first header cell pins itself like the body's first cell. */
+.table-grid.is-single-axis.is-name-sticky .table-head .head-track > .grid-cell:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-right: 1px solid var(--line-strong);
+}
+
+.table-grid.is-single-axis.is-name-sticky .table-head .head-track > .grid-cell:nth-child(2) {
+  border-left: 0;
+}
+
+.data-grid {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+
+.grid-row {
+  display: grid;
+  grid-column: 1 / -1;
+  position: relative;
+  contain: layout paint;
+  border-top: var(--cell-border) solid var(--line-strong);
+}
+
+/* The header already draws the line above the first body row. */
+.grid-row.is-first,
+.grid-empty-row {
+  border-top: 0;
+}
+
+.virtual-rows {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.table-scroll .data-grid {
+  border-bottom: 0;
+}
+
+.grid-row > .grid-cell {
+  border-bottom: 0;
+}
+
+.grid-row.is-last > .grid-cell {
+  border-bottom: var(--cell-border) solid var(--line-strong);
+}
+
+.grid-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--row-height);
+  padding: 0 var(--cell-pad-x);
+  overflow: hidden;
+  border-bottom: var(--cell-border) solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  contain: layout paint;
+}
+
+/* Separators live on the left edge of the later-painted cell: the previous cell's
+   background is pixel-snapped at fractional zoom and can cover a right border. */
+.grid-cell:not(:first-child) {
+  border-left: var(--cell-border) solid var(--line-strong);
+}
+
+.grid-row.is-family-row > .grid-cell:not(.cell-conditional, .cell-array) {
+  align-items: flex-start;
+  padding-top: var(--subcell-pad-y);
+}
+
+.grid-row.is-family-row > .grid-cell.col-name:not(.cell-conditional, .cell-array) {
+  align-items: center;
+  padding-top: 0;
+}
+
+.grid-row.aligned-family > .grid-cell {
+  grid-row: 1 / -1;
+}
+
+/* Spanning content alone would split its height across a row, making merged variants shorter. */
+.grid-row.is-family-row {
+  grid-template-rows: repeat(var(--family-rows), minmax(1lh, auto));
+}
+
+.grid-cell.cell-conditional.variant-cell {
+  display: grid;
+  grid-template-rows: subgrid;
+  align-items: stretch;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  contain: none;
+  white-space: normal;
+}
+
+.variant-cell > * {
+  min-width: 0;
+  padding: var(--subcell-pad-y) var(--subcell-pad-x);
+  overflow: hidden;
+  border-right: var(--subcell-border) solid var(--subtable-line);
+  border-bottom: var(--subcell-border) solid var(--subtable-line);
+  color: var(--muted-strong);
+}
+
+.variant-cell > .is-block-end {
+  border-bottom-color: var(--line-strong);
+}
+
+/* The next row draws its own top border, so the last variant row must not add one. */
+.variant-cell > .is-family-end {
+  border-bottom: 0;
+}
+
+/* The family id column lists one id per member, so it shares the family's sub-rows and its
+   rows use the same bottom-border scheme as the variant rows, keeping the tracks identical.
+   Layout containment would make the subgrid resolve to `none`, so it is dropped here. */
+.grid-row.aligned-family > .grid-cell.col-id.cell-array {
+  display: grid;
+  grid-template-rows: subgrid;
+  contain: none;
+}
+
+.grid-row.aligned-family > .grid-cell.col-id.cell-array > .array-cells {
+  display: contents;
+}
+
+.grid-row.aligned-family > .grid-cell.col-id.cell-array .array-cells.is-vertical .array-cell {
+  border-top: 0;
+
+  /* Member separators use the same weight as the variant rows' block ends. */
+  border-bottom: var(--subcell-border) solid var(--line-strong);
+}
+
+.grid-row.aligned-family > .grid-cell.col-id.cell-array .array-cells.is-vertical .array-cell:last-child {
+  border-bottom: 0;
+}
+
+.variant-name {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--ink);
+  white-space: pre-line;
+  border-bottom-color: var(--line-strong);
+}
+
+/* Members sharing a value each keep their own row but read as one group. */
+.variant-name.is-continued {
+  border-bottom-color: transparent;
+}
+
+.variant-state {
+  display: flex;
+  align-items: center;
+}
+
+.variant-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-right: 0;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* Arrays draw their own padding; do not double it inside a family value cell. */
+.variant-value:has(> .array-cells) {
+  padding-inline: 0;
+}
+
+/* Array separators span the whole family block, not just the centered value text. */
+.variant-value > .array-cells {
+  align-self: stretch;
+}
+
+.variant-value[class*="cell-fill-"] {
+  background: var(--cell-fill, var(--surface));
+}
+
+.variant-value[class*="cell-fill-"] .cell-bool,
+.variant-value[class*="cell-fill-"] .cell-rarity {
+  background: transparent;
+}
+
+.data-grid .grid-row:hover .variant-value[class*="cell-fill-"] {
+  background: color-mix(in srgb, var(--cell-fill, var(--surface)) 80%, var(--hover));
+}
+
+.grid-header {
+  position: relative;
+  height: var(--header-height);
+  padding: 0;
+  border-bottom: var(--cell-border) solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--line-strong);
+  text-align: left;
+}
+
+.grid-header .th-inner {
+  flex: 1;
+}
+
+.grid-header.col-name {
+  z-index: 4;
+}
+
+.th-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--th-gap);
+  height: 100%;
+  padding: 0 var(--th-pad-end) 0 var(--th-pad-start);
+}
+
+.drag-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grid-header:hover .drag-handle,
+.grid-header:focus-within .drag-handle {
+  border-top-color: var(--line-strong);
+}
+
+.grid-header.is-dragging .drag-handle {
+  border-top-color: var(--ink);
+}
+
+.drag-handle:focus-visible {
+  border-top-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.grid-header.is-dragging {
+  background: var(--surface-2);
+}
+
+.th-sort {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--th-sort-gap);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+.grid-header.col-name .th-sort,
+.grid-header.col-id .th-sort {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.th-sort:hover {
+  color: var(--ink);
+}
+
+.th-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sort-icon {
+  flex: none;
+  width: var(--sort-icon-size);
+  height: var(--sort-icon-size);
+  color: var(--muted);
+  transition: color 100ms ease;
+}
+
+.th-sort:hover .sort-icon,
+.sort-icon.is-active {
+  color: var(--ink);
+}
+
+.filter-trigger {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--filter-trigger-size);
+  height: var(--filter-trigger-size);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.filter-trigger:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.filter-trigger.is-active {
+  color: var(--ink);
+}
+
+.filter-trigger.is-active::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.data-grid .grid-row:hover > .grid-cell {
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+
+/* The pinned first cell draws the separator itself; the next cell must not add a second one. */
+.table-grid.is-name-sticky .table-head .head-track > .grid-cell:first-child,
+.table-grid.is-name-sticky .grid-row:not(.grid-empty-row) > .grid-cell:nth-child(2) {
+  border-left: 0;
+}
+
+.table-grid.is-name-sticky .grid-row:not(.grid-empty-row) > .grid-cell:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface);
+  text-align: left;
+}
+
+.table-grid.is-name-sticky .grid-row:not(.grid-empty-row):hover > .grid-cell:first-child {
+  background: var(--hover);
+  border-right-color: var(--line-strong);
+}
+
+.cell-name {
+  position: relative;
+  display: block;
+  min-width: 0;
+  font-weight: 500;
+}
+
+/* Hanging indent: the emoji sits in the padding, so wrapped lines align with the text. */
+.cell-name.has-emoji {
+  padding-left: calc(var(--block-emoji-size) + var(--family-icon-gap));
+}
+
+/* Centered on the whole name, so a wrapped name keeps its icon halfway down. */
+.cell-name.has-emoji > .block-emoji {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  margin-right: 0;
+  transform: translateY(-50%);
+}
+
+.cell-name > .block-emoji {
+  display: inline-block;
+  margin-right: var(--family-icon-gap);
+  vertical-align: middle;
+}
+
+.block-emoji {
+  display: block;
+  flex: none;
+  width: var(--block-emoji-size);
+  height: var(--block-emoji-size);
+  image-rendering: pixelated;
+}
+
+.family-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--family-icon-size);
+  height: var(--family-icon-size);
+  margin-left: var(--family-icon-gap);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+  vertical-align: middle;
+}
+
+.family-info:hover,
+.family-info:focus-visible {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.family-info:focus-visible {
+  outline: 1px solid var(--line-strong);
+}
+
+.family-card {
+  width: min(300px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.family-card-head {
+  margin-bottom: 6px;
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.family-card-list {
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  font-size: 12px;
+}
+
+.family-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.family-card-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Tag membership can outgrow the viewport; keep the card short enough to flip into view. */
+.tag-card .family-card-list {
+  max-height: min(220px, 40vh);
+}
+
+.grid-cell.col-name {
+  text-align: left;
+  text-wrap: balance;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.grid-cell.col-id {
+  text-align: left;
+}
+
+.cell-mono {
+  color: var(--muted-strong);
+}
+
+.cell-number {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cell-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-cell:not(.cell-conditional, .col-name, .col-id, .grid-empty-cell) {
+  justify-content: flex-end;
+}
+
+.cell-bool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--bool-min-width);
+  height: 18px;
+  padding: 0 var(--bool-pad-x);
+  border-radius: 2px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.cell-bool[data-value="true"] {
+  background: var(--yes-bg);
+  color: var(--yes-text);
+}
+
+.cell-bool[data-value="false"] {
+  background: var(--no-bg);
+  color: var(--no-text);
+}
+
+.cell-bool[data-value="partial"] {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.cell-rarity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--bool-min-width);
+  height: 18px;
+  padding: 0 var(--bool-pad-x);
+  border-radius: 2px;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: capitalize;
+}
+
+.cell-rarity[data-value="common"] {
+  background: var(--rarity-common-bg);
+  color: var(--rarity-common-text);
+}
+
+.cell-rarity[data-value="uncommon"] {
+  background: var(--rarity-uncommon-bg);
+  color: var(--rarity-uncommon-text);
+}
+
+.cell-rarity[data-value="rare"] {
+  background: var(--rarity-rare-bg);
+  color: var(--rarity-rare-text);
+}
+
+.cell-rarity[data-value="epic"] {
+  background: var(--rarity-epic-bg);
+  color: var(--rarity-epic-text);
+}
+
+.cell-fill-true {
+  --cell-fill: var(--yes-bg);
+}
+
+.cell-fill-false {
+  --cell-fill: var(--no-bg);
+}
+
+.cell-fill-partial {
+  --cell-fill: var(--warning-bg);
+}
+
+.cell-fill-rarity-common {
+  --cell-fill: var(--rarity-common-bg);
+}
+
+.cell-fill-rarity-uncommon {
+  --cell-fill: var(--rarity-uncommon-bg);
+}
+
+.cell-fill-rarity-rare {
+  --cell-fill: var(--rarity-rare-bg);
+}
+
+.cell-fill-rarity-epic {
+  --cell-fill: var(--rarity-epic-bg);
+}
+
+/* Fill tokens are translucent in dark mode; layer them over the cell surface so
+   whole cells and family subcells blend with the same base. */
+.grid-cell[class*="cell-fill-"],
+.conditional-table td[class*="cell-fill-"] {
+  background: linear-gradient(var(--cell-fill, transparent), var(--cell-fill, transparent)), var(--surface);
+}
+
+.grid-cell[class*="cell-fill-"] .cell-bool,
+.grid-cell[class*="cell-fill-"] .cell-rarity,
+.conditional-table td[class*="cell-fill-"] .cell-bool,
+.conditional-table td[class*="cell-fill-"] .cell-rarity {
+  background: transparent;
+}
+
+.data-grid .grid-row:hover > .grid-cell[class*="cell-fill-"],
+.data-grid .grid-row:hover .conditional-table td[class*="cell-fill-"] {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--cell-fill, transparent) 80%, var(--hover)),
+      color-mix(in srgb, var(--cell-fill, transparent) 80%, var(--hover))
+    ),
+    var(--surface);
+}
+
+.cell-map-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-strong);
+}
+
+.map-color-dot {
+  flex: none;
+  width: var(--map-dot-size);
+  height: var(--map-dot-size);
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 50%;
+  background: var(--map-color);
+}
+
+.grid-cell.cell-array {
+  display: flex;
+  align-items: stretch;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.array-cells {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.array-cell {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  padding: var(--subcell-pad-y) var(--subcell-pad-x);
+  overflow: hidden;
+  border-left: var(--subcell-border) solid var(--subtable-line);
+  color: var(--muted-strong);
+}
+
+.array-cell:first-child {
+  border-left: 0;
+}
+
+.array-cells.is-numeric {
+  justify-content: flex-end;
+}
+
+.array-cells.is-numeric .array-cell {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+
+.array-cells.is-vertical {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.array-cells.is-vertical .array-cell {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  width: 100%;
+  border-top: var(--subcell-border) solid var(--subtable-line);
+  border-left: 0;
+}
+
+.array-cells.is-vertical .array-cell:first-child {
+  border-top: 0;
+}
+
+/* A family's id cell lists member ids; keep them left-aligned with the column. */
+.grid-cell.col-id .array-cells .array-cell {
+  justify-content: flex-start;
+}
+
+.array-cell-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Placement conditions: ANDed clauses of ORed terms. */
+
+.placement-conditions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  padding: var(--subcell-pad-y) var(--subcell-pad-x);
+  text-align: right;
+  white-space: normal;
+}
+
+.placement-clause {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px 6px;
+  min-width: 0;
+}
+
+.placement-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.placement-and {
+  padding-left: 1px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.placement-or {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.placement-relation {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 17px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--muted-strong);
+  font-size: 10.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.placement-glyph {
+  font-size: 10px;
+}
+
+.placement-not {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-style: italic;
+}
+
+.placement-predicate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted-strong);
+}
+
+.placement-code {
+  color: var(--muted-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.placement-code.is-hoverable {
+  border-radius: 2px;
+  cursor: help;
+  text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 2px;
+}
+
+.placement-code.is-hoverable:focus-visible {
+  outline: 1px solid var(--line-strong);
+  outline-offset: 1px;
+}
+
+.grid-cell.cell-conditional {
+  display: flex;
+  align-items: stretch;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+.conditional-values {
+  display: block;
+  width: 100%;
+}
+
+.cell-conditional > .conditional-values {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.conditional-table {
+  /* Stretch to the cell: fixed-layout condition cols keep their px widths and the
+     slack lands in the value column, so the right border matches plain values. */
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: inherit;
+}
+
+.cell-conditional > .conditional-values > .conditional-table {
+  height: 100%;
+}
+
+.conditional-table th,
+.conditional-table td {
+  padding: var(--subcell-pad-y) var(--subcell-pad-x);
+  border-bottom: var(--subcell-border) solid var(--subtable-line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The grid row below paints the separator, so the subtable's own bottom edge stays silent
+   (a rowSpan cell hangs from an earlier row, hence the class; the rest is ruled further down). */
+.conditional-table td.conditional-bottom-cell {
+  border-bottom: 0;
+}
+
+.conditional-table th {
+  border-right: var(--subcell-border) solid var(--subtable-line);
+  background: transparent;
+  color: var(--muted-strong);
+  font-weight: 400;
+  text-align: left;
+}
+
+.conditional-table td {
+  border-left: var(--subcell-border) solid var(--subtable-line);
+  color: var(--ink);
+}
+
+.conditional-table td.conditional-array-cell {
+  padding: 0;
+  vertical-align: top;
+}
+
+/* Placement chips are a small block, so center them like the condition labels beside them. */
+.conditional-table td.conditional-array-cell.conditional-placement-cell {
+  vertical-align: middle;
+}
+
+.conditional-table td.conditional-array-cell > .array-cells {
+  height: 100%;
+}
+
+.conditional-table tr:last-child > th,
+.conditional-table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.conditional-condition {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.data-grid .grid-row:hover .conditional-table td {
+  background: var(--hover);
+  border-color: var(--subtable-line);
+}
+
+/* Compressed family rows keep each subtable at its natural height instead of spreading its
+   rows across the block. Plain values and member labels sit at the top of the block; a
+   value shared by several condition rows stays centered in the rows it covers. */
+.grid-row.is-compressed .variant-name,
+.grid-row.is-compressed > .grid-cell.col-name:not(.cell-conditional, .cell-array),
+.grid-row.is-compressed > .grid-cell.col-id.cell-array .array-cell,
+.grid-row.is-compressed .variant-value.is-single-value {
+  align-items: flex-start;
+}
+
+.grid-row.is-compressed .conditional-table {
+  align-self: flex-start;
+  height: auto;
+}
+
+/* Close a compact subtable at its last row, so its condition/value divider ends on a line. */
+.grid-row.is-compressed .conditional-table tr:last-child > *,
+.grid-row.is-compressed .conditional-table td.conditional-bottom-cell {
+  border-bottom: var(--subcell-border) solid var(--subtable-line);
+}
+
+.cell-missing {
+  display: block;
+  color: var(--muted);
+  text-align: right;
+}
+
+.cell-text {
+  color: var(--muted-strong);
+}
+
+.grid-empty-cell {
+  position: static;
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  justify-content: flex-start;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 64px 20px;
+  color: var(--muted);
+  text-align: left;
+  white-space: normal;
+}
+
+.empty-state strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.empty-state .button {
+  margin-top: 6px;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: none;
+  min-height: 32px;
+  padding: 0 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}

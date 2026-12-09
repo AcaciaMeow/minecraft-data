@@ -1,0 +1,240 @@
+/* Header */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: var(--app-header-height);
+  padding: 0 28px;
+  border-bottom: var(--app-header-border) solid var(--line);
+  background: var(--bg);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, 5px);
+  gap: 2px;
+  width: 12px;
+  height: 12px;
+}
+
+.brand-mark span {
+  display: block;
+  background: var(--ink);
+  border-radius: 1px;
+}
+
+.brand-mark span:nth-child(2),
+.brand-mark span:nth-child(3) {
+  background: var(--muted);
+}
+
+.brand-name {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--muted-strong);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.nav-link:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.nav-link.is-active {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.nav-separator {
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+.header-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn.nav-toggle {
+  display: none;
+}
+
+/* The open mobile menu locks the page; no scroll restore to keep in sync. */
+body:has(#mobile-nav) {
+  overflow: hidden;
+}
+
+.mobile-nav {
+  display: none;
+}
+
+.mobile-nav-link {
+  display: block;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted-strong);
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.mobile-nav-link.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted-strong);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.version-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.version-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.version-picker select {
+  height: 28px;
+  min-width: 148px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.version-picker select:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* Page */
+
+.app-main {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 24px 28px 32px;
+}
+
+.page-state {
+  justify-content: center;
+  max-width: 760px;
+  padding-bottom: 80px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-facts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.page-facts span + span {
+  padding-left: 10px;
+  border-left: 1px solid var(--line-strong);
+}
+
+.error-panel {
+  max-width: 620px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.error-panel p {
+  margin: 0 0 10px;
+}

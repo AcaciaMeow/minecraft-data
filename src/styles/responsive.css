@@ -1,0 +1,152 @@
+/* Responsive */
+
+@media (hover: none) {
+  .drag-handle {
+    opacity: 1;
+  }
+}
+
+@media (width <= 760px) {
+  .app-header {
+    gap: 14px;
+    padding: 0 16px;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .icon-btn.nav-toggle {
+    display: inline-grid;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    inset: var(--app-header-height) 0 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px 20px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .brand-name {
+    font-size: 13px;
+  }
+
+  .nav-link {
+    padding: 6px 8px;
+  }
+
+  .page {
+    padding: 18px 16px 0;
+  }
+
+  .page-title {
+    font-size: 28px;
+  }
+
+  .page-head {
+    margin-bottom: 14px;
+  }
+
+  .page-facts {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .page-facts span + span {
+    padding-left: 6px;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .search-column {
+    flex-basis: 100%;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+  }
+
+  .columns-button {
+    flex: 1;
+  }
+
+  .search-highlight,
+  .search-input {
+    font-size: 12px;
+  }
+
+  .suggestions-panel {
+    width: calc(100vw - 24px);
+  }
+
+  .suggestion-detail {
+    display: none;
+  }
+
+  .query-preview {
+    gap: 8px;
+  }
+
+  .query-preview-expression:has(.preview-chip) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .query-preview-expression:has(.preview-chip)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .query-preview-expression .preview-group {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .table-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 2px;
+  }
+
+  .popover {
+    max-height: 76vh;
+  }
+}
+
+@media (width <= 480px) {
+  .app-header {
+    gap: 10px;
+  }
+
+  .brand-name {
+    font-size: 12px;
+  }
+
+  .nav-link {
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+
+  .version-badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

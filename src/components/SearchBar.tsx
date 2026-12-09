@@ -1,0 +1,498 @@
+import { Combobox, createListCollection, useCombobox } from "@ark-ui/react/combobox";
+import { useHotkeys } from "@ark-ui/react/hotkeys";
+import { Portal } from "@ark-ui/react/portal";
+import { Tooltip } from "@ark-ui/react/tooltip";
+import { X } from "lucide-react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import type { Dataset, FieldInfo } from "#lib/data-types.ts";
+import { tokenClass } from "#lib/query/highlight.ts";
+import { buildFieldLookup } from "#lib/query/parse.ts";
+import {
+  appendSnippetAt,
+  insertSuggestionAt,
+  suggestionSpan,
+  type Suggestion,
+  type SuggestionEngine,
+} from "#lib/query/suggest.ts";
+import { MAX_QUERY_LENGTH } from "#lib/query/syntax.ts";
+import { tokenize } from "#lib/query/tokenize.ts";
+import type { QueryError, Token } from "#lib/query/types.ts";
+
+import { SearchHelp } from "./SearchHelp.tsx";
+
+const EXAMPLES: Record<Dataset["name"], string[]> = {
+  blocks: [
+    "destroyTime > 1 AND NOT liquid",
+    "lightEmission > 0",
+    "supportsAbove torch",
+    'blockTags = "mineable/axe"',
+    'soundType = "wood"',
+  ],
+  items: ["rarity = epic", "food = true", "durability > 100", 'itemTags = "pickaxes"'],
+  entities: ["mobCategory = monster", "maxHealth = 20", "maxHealth > 20", "width > 2", "opensDoors"],
+};
+
+export interface SearchBarHandle {
+  selectSpan(start: number, end: number): void;
+  focus(): void;
+}
+
+interface SearchBarProps {
+  dataset: Dataset;
+  engine: SuggestionEngine;
+  query: string;
+  error: QueryError | null;
+  recent: string[];
+  onQueryChange: (query: string) => void;
+  onRemoveRecent: (query: string) => void;
+  onFocusChange: (focused: boolean) => void;
+}
+
+export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function SearchBar(
+  { dataset, engine, query, error, recent, onQueryChange, onRemoveRecent, onFocusChange },
+  ref,
+) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const highlightRef = useRef<HTMLDivElement>(null);
+  const pendingCursor = useRef<number | null>(null);
+  const originalSetSelectionRange = useRef<HTMLInputElement["setSelectionRange"] | null>(null);
+  const forceSelection = useRef(false);
+  const [cursor, setCursor] = useState(query.length);
+  const [open, setOpen] = useState(false);
+
+  const suggestions = useMemo(() => engine.suggest({ query, cursor, recent }), [engine, query, cursor, recent]);
+
+  const collection = useMemo(
+    () =>
+      createListCollection<Suggestion>({
+        items: suggestions,
+        itemToString: item => item.label,
+        itemToValue: item => item.id,
+        groupBy: item => item.group,
+      }),
+    [suggestions],
+  );
+
+  const tokens = useMemo(() => tokenize(query), [query]);
+  const fields = useMemo(() => buildFieldLookup(dataset.fields), [dataset.fields]);
+  const currentToken = tokens.find(token => cursor >= token.start && cursor <= token.end);
+  const needle = currentToken?.type === "string" ? currentToken.value : (currentToken?.value ?? "");
+
+  const combobox = useCombobox({
+    collection,
+    inputValue: query,
+    open,
+    openOnChange: true,
+    closeOnSelect: false,
+    allowCustomValue: true,
+    inputBehavior: "autohighlight",
+    selectionBehavior: "preserve",
+    positioning: { strategy: "absolute" },
+    // The suggestions must not become a nested layer of an open popover, which would close them with it.
+    disableLayer: true,
+    onOpenChange: details => setOpen(details.open),
+    onInputValueChange: details => {
+      if (details.reason !== "input-change") return;
+      onQueryChange(details.inputValue);
+      setCursor(caretOf(inputRef.current, details.inputValue.length));
+      if (details.inputValue) setOpen(true);
+    },
+    onValueChange: details => {
+      const item = details.items[0] as Suggestion | undefined;
+      if (item) insertSuggestion(item);
+    },
+  });
+
+  useLayoutEffect(() => {
+    if (highlightRef.current && inputRef.current) {
+      highlightRef.current.scrollLeft = inputRef.current.scrollLeft;
+    }
+  }, [query, cursor]);
+
+  // The combobox keeps no Ark layer, so close the suggestions on outside interaction here.
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutside = (event: Event): void => {
+      const target = event.target as Node;
+      if (barRef.current?.contains(target) || document.querySelector(".suggestions-panel")?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside, true);
+    document.addEventListener("focusin", closeOnOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside, true);
+      document.removeEventListener("focusin", closeOnOutside, true);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const original = input.setSelectionRange.bind(input);
+    originalSetSelectionRange.current = original;
+    input.setSelectionRange = (start, end, direction) => {
+      if (
+        !forceSelection.current &&
+        input.ownerDocument.activeElement === input &&
+        start === input.value.length &&
+        end === input.value.length
+      ) {
+        return;
+      }
+      original(start, end, direction);
+    };
+    return () => {
+      input.setSelectionRange = original;
+      originalSetSelectionRange.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const position = pendingCursor.current;
+    if (position === null) return;
+    pendingCursor.current = null;
+    const input = inputRef.current;
+    if (!input) return;
+    const restore = () => {
+      input.focus();
+      setSelection(input, position, position);
+      setCursor(position);
+    };
+    restore();
+    const frame = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(frame);
+  }, [query]);
+
+  useHotkeys({
+    commands: [
+      {
+        id: "focus-search",
+        hotkey: "mod+k",
+        action: focusInput,
+        options: { enableOnFormTags: true },
+      },
+      { id: "focus-search-slash", hotkey: "/", action: focusInput },
+    ],
+  });
+
+  function setSelection(input: HTMLInputElement, start: number, end: number): void {
+    forceSelection.current = true;
+    try {
+      (originalSetSelectionRange.current ?? input.setSelectionRange.bind(input))(start, end);
+    } finally {
+      forceSelection.current = false;
+    }
+  }
+
+  function focusInput(): void {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }
+
+  function selectSpan(start: number, end: number): void {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    setSelection(input, start, end);
+    setCursor(start);
+  }
+
+  useImperativeHandle(ref, () => ({ selectSpan, focus: focusInput }));
+
+  function updateCursor(): number {
+    const input = inputRef.current;
+    const position = caretOf(input, query.length);
+    setCursor(position);
+    if (highlightRef.current && input) {
+      highlightRef.current.scrollLeft = input.scrollLeft;
+    }
+    return position;
+  }
+
+  function insertSuggestion(suggestion: Suggestion): void {
+    const input = inputRef.current;
+    applySuggestion(input?.value ?? query, caretOf(input, cursor), suggestion);
+  }
+
+  function applySuggestion(value: string, position: number, suggestion: Suggestion): void {
+    const insertion = insertSuggestionAt(value, position, suggestion);
+    const span = suggestion.kind === "recent" ? { start: 0, end: value.length } : suggestionSpan(value, position);
+    if (insertNative(span.start, span.end, suggestion.insertText)) {
+      setCursor(span.start + suggestion.insertText.length);
+      setOpen(true);
+      return;
+    }
+    pendingCursor.current = insertion.cursor;
+    combobox.setInputValue(insertion.query, "script");
+    onQueryChange(insertion.query);
+    // Keep the list and the mobile keyboard alive so completions can be chained.
+    inputRef.current?.focus();
+    setOpen(true);
+  }
+
+  /** A native edit keeps the completion on the browser's undo stack. */
+  function insertNative(start: number, end: number, text: string): boolean {
+    const input = inputRef.current;
+    if (!input) return false;
+    input.focus();
+    setSelection(input, start, end);
+    if (typeof document.execCommand !== "function" || !document.execCommand("insertText", false, text)) return false;
+    onQueryChange(input.value);
+    return true;
+  }
+
+  // Ark clears its highlight when the suggestions update, so fall back to the first item for Enter.
+  function acceptHighlightedSuggestion(): boolean {
+    const input = inputRef.current;
+    const value = input?.value ?? query;
+    const position = caretOf(input, cursor);
+    const items = engine.suggest({ query: value, cursor: position, recent });
+    if (items.length === 0) return false;
+    const highlighted = items.find(item => item.id === combobox.highlightedValue) ?? items[0];
+    if (!highlighted) return false;
+    applySuggestion(value, position, highlighted);
+    return true;
+  }
+
+  function appendSnippet(text: string): void {
+    const insertion = appendSnippetAt(query, text);
+    pendingCursor.current = insertion.cursor;
+    combobox.setInputValue(insertion.query, "script");
+    onQueryChange(insertion.query);
+  }
+
+  const examples = EXAMPLES[dataset.name];
+
+  return (
+    <div className="search-bar" ref={barRef}>
+      <Combobox.RootProvider value={combobox}>
+        <Combobox.Control className={`search-control${error ? " has-error" : ""}`}>
+          <div className="search-editor">
+            <div className="search-highlight" ref={highlightRef} aria-hidden>
+              {renderHighlight(query, tokens, error, fields, engine)}
+            </div>
+            <Combobox.Input
+              ref={inputRef}
+              className="search-input"
+              aria-label={`Search ${dataset.name}`}
+              aria-invalid={Boolean(error)}
+              maxLength={MAX_QUERY_LENGTH}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
+              placeholder="Search by name, ID, or property expression…"
+              onFocus={() => {
+                setCursor(caretOf(inputRef.current, query.length));
+                onFocusChange(true);
+                if (suggestions.length > 0) setOpen(true);
+              }}
+              onBlur={() => onFocusChange(false)}
+              onSelect={updateCursor}
+              onClick={() => {
+                updateCursor();
+                setOpen(true);
+              }}
+              onKeyUp={updateCursor}
+              onScroll={() => {
+                if (highlightRef.current && inputRef.current) {
+                  highlightRef.current.scrollLeft = inputRef.current.scrollLeft;
+                }
+              }}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  const value = inputRef.current?.value ?? query;
+                  if ((open || value !== query) && acceptHighlightedSuggestion()) {
+                    event.preventDefault();
+                    return;
+                  }
+                }
+                if (event.key === "Escape") {
+                  if (open) {
+                    setOpen(false);
+                    event.preventDefault();
+                  } else if (query) {
+                    combobox.setInputValue("", "clear-trigger");
+                    onQueryChange("");
+                    setCursor(0);
+                    event.preventDefault();
+                  } else {
+                    inputRef.current?.blur();
+                  }
+                }
+              }}
+            />
+          </div>
+          {query ? (
+            <Tooltip.Root positioning={{ placement: "bottom", strategy: "fixed" }}>
+              <Tooltip.Trigger asChild>
+                <button
+                  type="button"
+                  className="icon-btn search-clear"
+                  aria-label="Clear search"
+                  onPointerDown={event => event.preventDefault()}
+                  onClick={() => {
+                    combobox.setInputValue("", "clear-trigger");
+                    onQueryChange("");
+                    setCursor(0);
+                    setOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              </Tooltip.Trigger>
+              <Portal>
+                <Tooltip.Positioner className="tooltip-positioner">
+                  <Tooltip.Content className="tooltip">Clear search</Tooltip.Content>
+                </Tooltip.Positioner>
+              </Portal>
+            </Tooltip.Root>
+          ) : (
+            <kbd className="search-shortcut">/</kbd>
+          )}
+          <SearchHelp
+            fields={dataset.fields}
+            examples={examples}
+            onInsert={appendSnippet}
+            onExample={value => {
+              pendingCursor.current = value.length;
+              combobox.setInputValue(value, "script");
+              onQueryChange(value);
+              setCursor(value.length);
+            }}
+          />
+        </Combobox.Control>
+
+        {open && (
+          <Portal>
+            <Combobox.Positioner className="suggestion-positioner">
+              <Combobox.Content className="suggestions-panel">
+                {suggestions.length === 0 ? (
+                  <Combobox.Empty className="suggestion-empty">No matching properties or values.</Combobox.Empty>
+                ) : (
+                  <>
+                    {collection.group().map(([group, items]) => (
+                      <Combobox.ItemGroup className="suggestion-group" key={group}>
+                        <Combobox.ItemGroupLabel className="suggestion-group-label">
+                          {group} ({items[0]?.groupTotal ?? items.length})
+                        </Combobox.ItemGroupLabel>
+                        {items.map(item => (
+                          <Combobox.Item className="suggestion-item" item={item} key={item.id}>
+                            <span className={`suggestion-kind kind-${item.kind}`}>{kindLabel(item.kind)}</span>
+                            <Combobox.ItemText className="suggestion-label">
+                              <Highlight text={item.label} needle={needle} />
+                            </Combobox.ItemText>
+                            {item.detail && <span className="suggestion-detail">{item.detail}</span>}
+                            {item.kind === "recent" && (
+                              <button
+                                type="button"
+                                className="suggestion-remove"
+                                aria-label={`Remove ${item.label} from recent searches`}
+                                onPointerDown={event => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                }}
+                                onClick={event => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  onRemoveRecent(item.label);
+                                  inputRef.current?.focus();
+                                }}
+                              >
+                                <X size={12} />
+                              </button>
+                            )}
+                          </Combobox.Item>
+                        ))}
+                      </Combobox.ItemGroup>
+                    ))}
+                    <div className="suggestion-footer">
+                      <span>↑↓ navigate</span>
+                      <span>↵ insert</span>
+                      <span>esc close</span>
+                    </div>
+                  </>
+                )}
+              </Combobox.Content>
+            </Combobox.Positioner>
+          </Portal>
+        )}
+      </Combobox.RootProvider>
+    </div>
+  );
+});
+
+/** The caret is the selection's end, so a selected word suggests for that word rather than its empty prefix. */
+function caretOf(input: HTMLInputElement | null, fallback: number): number {
+  return input?.selectionEnd ?? fallback;
+}
+
+function kindLabel(kind: Suggestion["kind"]): string {
+  switch (kind) {
+    case "field":
+      return "prop";
+    case "operator":
+      return "op";
+    case "value":
+      return "value";
+    case "keyword":
+      return "logic";
+    case "term":
+      return "term";
+    case "recent":
+      return "recent";
+  }
+}
+
+function Highlight({ text, needle }: { text: string; needle: string }): ReactNode {
+  if (!needle) return text;
+  const index = text.toLowerCase().indexOf(needle.toLowerCase());
+  if (index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark>{text.slice(index, index + needle.length)}</mark>
+      {text.slice(index + needle.length)}
+    </>
+  );
+}
+
+function renderHighlight(
+  query: string,
+  tokens: Token[],
+  error: QueryError | null,
+  fields: Map<string, FieldInfo>,
+  engine: SuggestionEngine,
+): ReactNode {
+  if (!query) return null;
+  const parts: ReactNode[] = [];
+  let previous = 0;
+
+  tokens.forEach((token, index) => {
+    if (token.start > previous) parts.push(query.slice(previous, token.start));
+    const tokenText = query.slice(token.start, token.end);
+    const classes = [tokenClass(token, tokens, index, fields, engine)];
+    if (error && token.start < error.end && token.end > error.start) classes.push("tok-error");
+    if (token.unterminated) classes.push("tok-error");
+    parts.push(
+      <span className={classes.join(" ")} key={`${token.start}-${token.end}`}>
+        {tokenText}
+      </span>,
+    );
+    previous = token.end;
+  });
+
+  if (previous < query.length) parts.push(query.slice(previous));
+  return parts;
+}

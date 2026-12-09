@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "arrowParens": "avoid",
+  "sortPackageJson": true,
+  "ignorePatterns": ["*.md", ".cache/", "dist/", "routeTree.gen.ts"],
+  "sortImports": true
+}

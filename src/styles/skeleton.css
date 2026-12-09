@@ -1,0 +1,123 @@
+/* Loading skeleton */
+
+.skeleton {
+  display: inline-block;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-text {
+  height: 9px;
+  vertical-align: middle;
+}
+
+.skeleton-chip {
+  width: 92px;
+  height: 22px;
+}
+
+.skeleton-table-area {
+  border-top: 1px solid var(--line-strong);
+}
+
+.skeleton-table {
+  overflow: hidden;
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 1.7fr 0.9fr 1.1fr 0.9fr 0.7fr 0.7fr;
+  border-bottom: 1px solid var(--line);
+}
+
+.skeleton-row-head {
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.skeleton-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: var(--row-height);
+  padding: 0 var(--cell-pad-x);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.skeleton-cell:last-child {
+  border-right: 0;
+}
+
+.skeleton-row-head .skeleton-cell {
+  justify-content: space-between;
+  height: var(--header-height);
+}
+
+.skeleton-row:not(.skeleton-row-head) .skeleton-cell:first-child {
+  justify-content: flex-start;
+}
+
+.skeleton-label {
+  width: 64%;
+  max-width: 62px;
+  height: 9px;
+}
+
+.skeleton-filter {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.skeleton-value {
+  flex: none;
+  width: 34%;
+  height: 9px;
+}
+
+.skeleton-cell:nth-child(2) .skeleton-value,
+.skeleton-cell:nth-child(3) .skeleton-value,
+.skeleton-cell:nth-child(5) .skeleton-value,
+.skeleton-cell:nth-child(6) .skeleton-value {
+  width: 22px;
+}
+
+.skeleton-cell:nth-child(4) .skeleton-value {
+  width: 26px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.skeleton-row:nth-child(2n) .skeleton-cell:first-child .skeleton-value {
+  width: 52%;
+}
+
+.skeleton-row:nth-child(3n) .skeleton-cell:first-child .skeleton-value {
+  width: 68%;
+}
+
+.skeleton-facts-count {
+  width: 84px;
+}
+
+.skeleton-facts-props {
+  width: 72px;
+}
+
+.skeleton-chip.is-wide {
+  width: 110px;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}

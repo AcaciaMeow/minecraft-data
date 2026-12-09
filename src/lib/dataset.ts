@@ -1,0 +1,164 @@
+import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "#data/fields.ts";
+
+import type { Dataset, FieldInfo, Row } from "./data-types.ts";
+import type { ValueKind } from "./query/types.ts";
+import { indexBlockTags } from "./tags.ts";
+
+export interface ManifestVersion {
+  id: string;
+  /** Mojang's version type and release time, stored by the build so the data tools work offline. */
+  type?: "release" | "snapshot" | "old_beta" | "old_alpha";
+  released?: string;
+  datasets: Partial<Record<DatasetName, string>>;
+}
+
+export interface Manifest {
+  latest: string;
+  versions: ManifestVersion[];
+}
+
+interface DatasetFile {
+  version: string;
+  fields: StoredField[];
+  mapColors?: Record<string, string>;
+  rows: Record<string, unknown>[];
+}
+
+interface StoredField {
+  key: string;
+  kind: ValueKind;
+  nullable: boolean;
+  /** A numeric field whose values may be unions of exact values and `[min, max]` intervals. */
+  range?: boolean;
+  /** Some rows store a state-keyed map instead of a scalar. */
+  conditional?: boolean;
+  label?: string;
+  unit?: string;
+}
+
+const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const EMOJI_BASE = `${BASE}emojis/`;
+const manifestCache: { promise: Promise<Manifest> | null } = { promise: null };
+const DATASET_CACHE_LIMIT = 4;
+const datasetCache = new Map<string, Promise<Dataset>>();
+const emojiCache: { promise: Promise<{ blocks: Record<string, string>; items: Record<string, string> }> | null } = {
+  promise: null,
+};
+
+function dataUrl(path: string): string {
+  return `${BASE}data/${path}`;
+}
+
+function emojiUrls(names: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(names ?? {}).map(([id, emoji]) => [id, `${EMOJI_BASE}${emoji}.png`]));
+}
+
+/** The universal block and item emoji maps, shared by every data version. */
+function loadEmojis(): Promise<{ blocks: Record<string, string>; items: Record<string, string> }> {
+  if (!emojiCache.promise) {
+    emojiCache.promise = fetch(`${EMOJI_BASE}manifest.json`)
+      .then(async response => {
+        if (!response.ok) return { blocks: {}, items: {} };
+        const manifest = (await response.json()) as { blocks?: Record<string, string>; items?: Record<string, string> };
+        return { blocks: emojiUrls(manifest.blocks), items: emojiUrls(manifest.items) };
+      })
+      .catch(() => ({ blocks: {}, items: {} }));
+  }
+  return emojiCache.promise;
+}
+
+export function loadManifest(): Promise<Manifest> {
+  if (!manifestCache.promise) {
+    manifestCache.promise = fetch(dataUrl("manifest.json"))
+      .then(async response => {
+        if (!response.ok) throw new Error(`Could not load data manifest (${response.status})`);
+        return (await response.json()) as Manifest;
+      })
+      .catch(error => {
+        manifestCache.promise = null;
+        throw error;
+      });
+  }
+  return manifestCache.promise;
+}
+
+export function loadDataset(version: string, name: DatasetName, path: string): Promise<Dataset> {
+  const key = `${version}:${name}`;
+  let promise = datasetCache.get(key);
+  if (promise) {
+    // Refresh insertion order so the current version is the last evicted.
+    datasetCache.delete(key);
+    datasetCache.set(key, promise);
+    return promise;
+  }
+
+  promise = fetchDataset(version, name, path).catch(error => {
+    datasetCache.delete(key);
+    throw error;
+  });
+  datasetCache.set(key, promise);
+  while (datasetCache.size > DATASET_CACHE_LIMIT) {
+    const oldest = datasetCache.keys().next().value;
+    if (oldest === undefined) break;
+    datasetCache.delete(oldest);
+  }
+  return promise;
+}
+
+async function fetchDataset(version: string, name: DatasetName, path: string): Promise<Dataset> {
+  const response = await fetch(dataUrl(path));
+  if (!response.ok) throw new Error(`Could not load ${name} for ${version} (${response.status})`);
+  const file = (await response.json()) as DatasetFile;
+  if (!Array.isArray(file.fields) || !Array.isArray(file.rows)) {
+    throw new Error(`The ${name} file for ${version} is not a dataset`);
+  }
+
+  const fields = file.fields.map(field => toFieldInfo(name, field)).sort(compareFieldOrder);
+  const nullable = file.fields.filter(field => field.nullable);
+  const emojis = name === "entities" ? {} : (await loadEmojis())[name];
+
+  const rows: Row[] = file.rows.map((raw, index) => {
+    for (const field of nullable) {
+      // Placement conditions distinguish null (could not summarize) from [] (no restriction).
+      if (raw[field.key] === null && field.key !== "placementConditions") delete raw[field.key];
+    }
+    if (typeof raw.id !== "string") raw.id = String(raw.id ?? index);
+    return raw as Row;
+  });
+
+  return {
+    name,
+    version: file.version ?? version,
+    rows,
+    fields,
+    facets: new Map(),
+    mapColors: file.mapColors ?? {},
+    emojis,
+    tagBlocks: name === "blocks" ? indexBlockTags(rows) : new Map(),
+  };
+}
+
+/** Declared fields first, then unknown keys; ASCII comparison keeps ties locale-independent. */
+function compareFieldOrder(a: FieldInfo, b: FieldInfo): number {
+  const order = (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
+  if (order !== 0) return order;
+  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+}
+
+function toFieldInfo(dataset: DatasetName, stored: StoredField): FieldInfo {
+  const meta = getFieldMeta(dataset, stored.key);
+  const defaults: readonly string[] = DEFAULT_COLUMNS[dataset];
+  const defaultIndex = defaults.indexOf(stored.key);
+  return {
+    ...meta,
+    key: stored.key,
+    label: stored.label ?? fallbackLabel(stored.key),
+    unit: stored.unit,
+    kind: stored.kind,
+    range: stored.range,
+    conditional: stored.conditional,
+    nullable: stored.nullable,
+    defaultOrder: defaultIndex === -1 ? undefined : defaultIndex,
+    emoji: dataset !== "entities" && stored.key === "name",
+  };
+}

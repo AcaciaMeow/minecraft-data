@@ -1,0 +1,199 @@
+import { Checkbox } from "@ark-ui/react/checkbox";
+import { Popover } from "@ark-ui/react/popover";
+import { Portal } from "@ark-ui/react/portal";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Check, Filter, X } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import type { Dataset, FieldInfo } from "#lib/data-types.ts";
+import { getFacet } from "#lib/facets.ts";
+import type { ColumnFilter } from "#lib/filters.ts";
+import { createFuse } from "#lib/fuzzy.ts";
+
+interface FilterPopoverProps {
+  dataset: Dataset;
+  field: FieldInfo;
+  filter: ColumnFilter | undefined;
+  onChange: (filter: ColumnFilter | undefined) => void;
+}
+
+export function FilterPopover({ dataset, field, filter, onChange }: FilterPopoverProps) {
+  const unit = field.unit ? ` (${field.unit})` : "";
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const searchId = `filter-search-${field.key}`;
+
+  // Once the column scrolls out of view there is nothing left to anchor to.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const closeOnOutside = (): void => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const pane = trigger.closest(".table-scroll")?.getBoundingClientRect();
+      const left = pane?.left ?? 0;
+      const right = pane?.right ?? window.innerWidth;
+      if (rect.right <= left || rect.left >= right) setOpen(false);
+    };
+    window.addEventListener("scroll", closeOnOutside, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", closeOnOutside, { capture: true });
+  }, [open]);
+
+  return (
+    <Popover.Root
+      lazyMount
+      unmountOnExit
+      open={open}
+      onOpenChange={details => setOpen(details.open)}
+      // Portaled to the body: the table header scrolls inside its own pane now, which would clip it.
+      positioning={{ placement: "bottom-end", strategy: "fixed", fitViewport: true }}
+      // Focus the search field without the native autofocus scroll-into-view jump.
+      initialFocusEl={() => document.getElementById(searchId)}
+    >
+      <Popover.Trigger
+        ref={triggerRef}
+        className={`filter-trigger${filter ? " is-active" : ""}`}
+        aria-label={`Filter ${field.label}${unit}`}
+        aria-pressed={Boolean(filter)}
+      >
+        <Filter size={13} />
+      </Popover.Trigger>
+      <Portal>
+        <Popover.Positioner className="popover-positioner">
+          <Popover.Content className="popover filter-panel">
+            <FilterPanel dataset={dataset} field={field} searchId={searchId} filter={filter} onChange={onChange} />
+          </Popover.Content>
+        </Popover.Positioner>
+      </Portal>
+    </Popover.Root>
+  );
+}
+
+function FilterPanel({
+  dataset,
+  field,
+  searchId,
+  filter,
+  onChange,
+}: {
+  dataset: Dataset;
+  field: FieldInfo;
+  searchId: string;
+  filter: ColumnFilter | undefined;
+  onChange: (filter: ColumnFilter | undefined) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const facet = useMemo(() => getFacet(dataset, field), [dataset, field]);
+  const valueFuse = useMemo(() => createFuse(facet.values, ["label"]), [facet.values]);
+  const allKeys = useMemo(() => facet.values.map(value => value.key), [facet]);
+  const selected = useMemo(() => new Set(filter ? filter.selected : allKeys), [filter, allKeys]);
+  const visible = useMemo(() => {
+    const needle = search.trim();
+    return needle ? valueFuse.search(needle).map(result => result.item) : facet.values;
+  }, [facet.values, search, valueFuse]);
+
+  // Name and ID lists hold thousands of values, so only the rows in view are mounted.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: visible.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 27,
+    overscan: 8,
+    getItemKey: index => visible[index]!.key,
+  });
+
+  function toggle(key: string): void {
+    const next = new Set(selected);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    if (next.size === allKeys.length) onChange(undefined);
+    else onChange({ type: "values", selected: [...next] });
+  }
+
+  return (
+    <>
+      <div className="popover-heading">
+        <div>
+          <Popover.Title className="popover-title">
+            Filter · {field.label}
+            {field.unit ? ` (${field.unit})` : ""}
+          </Popover.Title>
+          <Popover.Description className="popover-description">
+            {filter
+              ? `${selected.size.toLocaleString()} of ${allKeys.length.toLocaleString()} selected`
+              : "All values selected."}
+          </Popover.Description>
+        </div>
+        <Popover.CloseTrigger className="icon-btn" aria-label="Close filter">
+          <X size={15} />
+        </Popover.CloseTrigger>
+      </div>
+
+      <input
+        id={searchId}
+        className="input filter-search"
+        type="search"
+        value={search}
+        onChange={event => {
+          setSearch(event.target.value);
+          scrollRef.current?.scrollTo({ top: 0 });
+        }}
+        placeholder={`Find ${field.label.toLowerCase()} values…`}
+        aria-label={`Find ${field.label} values`}
+      />
+
+      <div className="filter-actions">
+        <button type="button" className="text-button" onClick={() => onChange(undefined)}>
+          Select all
+        </button>
+        <button type="button" className="text-button" onClick={() => onChange({ type: "values", selected: [] })}>
+          Deselect all
+        </button>
+      </div>
+
+      <div className="filter-values" ref={scrollRef}>
+        {visible.length > 0 ? (
+          <div className="filter-values-track" style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer.getVirtualItems().map(item => {
+              const value = visible[item.index]!;
+              return (
+                <div
+                  key={item.key}
+                  data-index={item.index}
+                  ref={virtualizer.measureElement}
+                  className="filter-value-row"
+                  style={{ transform: `translateY(${item.start}px)` }}
+                >
+                  <Checkbox.Root
+                    className="checkbox-row"
+                    checked={selected.has(value.key)}
+                    onCheckedChange={() => toggle(value.key)}
+                  >
+                    <Checkbox.Control className="checkbox-control">
+                      <Checkbox.Indicator>
+                        <Check size={11} strokeWidth={3} />
+                      </Checkbox.Indicator>
+                    </Checkbox.Control>
+                    <Checkbox.Label className="checkbox-label">
+                      <span className="checkbox-text">{value.label}</span>
+                      <span className="checkbox-count">{value.count.toLocaleString()}</span>
+                    </Checkbox.Label>
+                    <Checkbox.HiddenInput />
+                  </Checkbox.Root>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="filter-empty">No matching values.</div>
+        )}
+      </div>
+
+      <div className="popover-footer">
+        <button type="button" className="text-button" onClick={() => onChange(undefined)} disabled={!filter}>
+          Clear filter
+        </button>
+      </div>
+    </>
+  );
+}

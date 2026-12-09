@@ -1,0 +1,95 @@
+/* Help */
+
+.help-panel {
+  width: min(460px, 100%);
+}
+
+.help-section {
+  margin-top: 14px;
+}
+
+.help-label {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.help-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.help-tokens code,
+.help-copy code {
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.help-copy {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.help-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.help-example {
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.help-example:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.help-field-group + .help-field-group {
+  margin-top: 8px;
+}
+
+.help-field-group-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.help-field-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.help-field {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--muted-strong);
+  font-size: 10px;
+}
+
+.help-field:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}

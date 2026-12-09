@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+public/data/
+public/emojis/
+.cache/
+.tanstack/
+.cloudflare/
+.vitest/
