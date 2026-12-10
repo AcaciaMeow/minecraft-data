@@ -916,6 +916,7 @@
 }
 
 .conditional-table td.conditional-array-cell {
+  position: relative;
   padding: 0;
   vertical-align: top;
 }
@@ -925,7 +926,14 @@
   vertical-align: middle;
 }
 
-.conditional-table td.conditional-array-cell > .array-cells {
+/* Firefox resolves a child's `height: 100%` inside a rowSpan cell to the content height, so a
+   numeric array's separators stop after the first spanned row; anchor the box to the cell instead. */
+.conditional-table td.conditional-array-cell > .array-cells.is-numeric {
+  position: absolute;
+  inset: 0;
+}
+
+.conditional-table td.conditional-array-cell > .array-cells.is-vertical {
   height: 100%;
 }
 
