@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   stickyNameColumn: true,
   fillCellBackground: false,
   compressFamilyCells: false,
+  stripedRows: false,
 } satisfies Record<string, boolean>;
 
 export type Settings = { [K in keyof typeof DEFAULT_SETTINGS]: boolean };

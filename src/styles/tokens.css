@@ -25,7 +25,8 @@
   --line: var(--n-200);
   --line-strong: var(--n-300);
   --subtable-line: color-mix(in srgb, var(--line-strong) 50%, transparent);
-  --hover: var(--n-100);
+  --hover: color-mix(in srgb, var(--n-300) 25%, var(--n-200));
+  --stripe: color-mix(in srgb, var(--n-200) 50%, var(--n-100));
   --active: var(--n-200);
   --danger: #dc2626;
   --danger-soft: #fef2f2;
@@ -70,6 +71,9 @@
   --sort-icon-size: 12px;
   --filter-trigger-size: 22px;
 
+  /* The table body sits one tone away from the page. */
+  --table-row: var(--n-100);
+
   /* Chrome shared outside the table. */
   --app-header-height: 58px;
   --app-header-border: 1px;
@@ -92,6 +96,8 @@
   --line-strong: var(--n-700);
   --subtable-line: color-mix(in srgb, var(--line-strong) 50%, transparent);
   --hover: var(--n-800);
+  --stripe: color-mix(in srgb, var(--n-800) 50%, var(--n-900));
+  --table-row: var(--n-900);
   --active: var(--n-700);
   --danger: #f87171;
   --danger-soft: #2a1313;

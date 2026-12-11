@@ -320,6 +320,7 @@ export const DataTable = memo(function DataTable({
           selectedFilters={selectedFilters}
           fillCellBackground={settings.fillCellBackground}
           compressFamilyCells={settings.compressFamilyCells}
+          stripedRows={settings.stripedRows}
           memberFilter={memberFilter}
         />
       ) : (
@@ -394,6 +395,7 @@ interface VirtualRowsProps extends RowRenderProps {
   rows: { id: string; original: Row }[];
   fields: FieldInfo[];
   gridTemplate: string;
+  stripedRows: boolean;
 }
 
 function VirtualRows({
@@ -406,6 +408,7 @@ function VirtualRows({
   selectedFilters,
   fillCellBackground,
   compressFamilyCells,
+  stripedRows,
   memberFilter,
 }: VirtualRowsProps) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -461,7 +464,7 @@ function VirtualRows({
           key={item.key}
           data-index={item.index}
           ref={virtualizer.measureElement}
-          className="virtual-row"
+          className={`virtual-row${stripedRows && item.index % 2 === 1 ? " is-striped-row" : ""}`}
           style={{ transform: `translateY(${item.start - scrollMargin}px)` }}
         >
           <DataRow

@@ -69,6 +69,12 @@ export function SettingsDialog() {
         checked={settings.fillCellBackground}
         onChange={value => update({ fillCellBackground: value })}
       />
+      <SettingRow
+        title="Striped rows"
+        description="Alternate row backgrounds to make wide rows easier to follow."
+        checked={settings.stripedRows}
+        onChange={value => update({ stripedRows: value })}
+      />
     </DialogPanel>
   );
 }

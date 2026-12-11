@@ -4,6 +4,9 @@
   display: block;
   margin-top: 8px;
   font-size: var(--table-font-size);
+
+  /* The table body paints from --surface, so give it its own tone. */
+  --surface: var(--table-row);
 }
 
 /* Only the table scrolls horizontally; the page owns vertical scrolling. The hidden Y axis
@@ -104,6 +107,12 @@
   top: 0;
   left: 0;
   width: 100%;
+}
+
+/* Striped rows paint one step off the row surface, leaving the original hover tone
+   visible on both plain and striped rows. */
+.virtual-row.is-striped-row {
+  --surface: var(--stripe);
 }
 
 .table-scroll .data-grid {
