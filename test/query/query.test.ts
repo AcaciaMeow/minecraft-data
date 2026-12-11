@@ -233,18 +233,27 @@ test("type errors are rejected", () => {
 });
 
 test("unknown exact values are rejected when the dataset supplies a value check", () => {
-  const sticky: QueryField = { key: "sticky", kind: "mixed", nullable: false };
+  const effect: QueryField = { key: "effect", kind: "mixed", nullable: false };
   const valueExists = (_field: QueryField, value: string | number | boolean | null) =>
     ["true", "false", "partial"].includes(String(value));
 
-  expect(parseQuery("sticky = foo", [sticky], { valueExists }).error?.message ?? "").toMatch(/Unknown value 'foo'/);
-  expect(parseQuery("sticky = partial", [sticky], { valueExists }).error).toBe(null);
-  expect(parseQuery("sticky IN [partial, foo]", [sticky], { valueExists }).error?.message ?? "").toMatch(
+  expect(parseQuery("effect = foo", [effect], { valueExists }).error?.message ?? "").toMatch(/Unknown value 'foo'/);
+  expect(parseQuery("effect = partial", [effect], { valueExists }).error).toBe(null);
+  expect(parseQuery("effect IN [partial, foo]", [effect], { valueExists }).error?.message ?? "").toMatch(
     /Unknown value 'foo'/,
   );
   // Substring matching and comparisons do not name an exact value.
-  expect(parseQuery("sticky ~ fo", [sticky], { valueExists }).error).toBe(null);
-  expect(parseQuery("sticky > foo", [sticky], { valueExists }).error).toBe(null);
+  expect(parseQuery("effect ~ fo", [effect], { valueExists }).error).toBe(null);
+  expect(parseQuery("effect > foo", [effect], { valueExists }).error).toBe(null);
+});
+
+test("declared literals are accepted beside the field kind", () => {
+  const sticky: QueryField = { key: "sticky", kind: "boolean", literals: ["partial"], nullable: false };
+
+  expect(parseQuery("sticky = partial", [sticky]).error).toBe(null);
+  expect(parseQuery("sticky = PARTIAL", [sticky]).error).toBe(null);
+  expect(parseQuery("sticky IN [true, partial]", [sticky]).error).toBe(null);
+  expect(parseQuery("sticky = foo", [sticky]).error?.message ?? "").toMatch(/Expected true or false/);
 });
 
 test("unterminated strings and stray tokens are rejected", () => {

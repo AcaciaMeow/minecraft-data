@@ -4,6 +4,8 @@ export interface QueryField {
   key: string;
   kind: ValueKind;
   nullable: boolean;
+  /** String values the field accepts besides its kind, such as sticky's `partial`. */
+  literals?: readonly string[];
   label?: string;
   aliases?: readonly string[];
 }

@@ -8,6 +8,8 @@ export interface FieldInfo extends FieldMeta {
   description?: string;
   unit?: string;
   kind: QueryField["kind"];
+  /** String values the field accepts besides its kind, such as sticky's `partial`. */
+  literals?: readonly string[];
   /** A numeric field whose values may be unions of exact values and `[min, max]` intervals. */
   range?: boolean;
   /** Some rows store a state-keyed map instead of a scalar. */

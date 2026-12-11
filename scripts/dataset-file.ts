@@ -7,6 +7,8 @@ interface StoredField {
   key: string;
   kind: ValueKind;
   nullable: boolean;
+  /** String values the field accepts besides its kind, such as sticky's `partial`. */
+  literals?: readonly string[];
   /** A numeric field whose values may be fixed numbers or unions of exact values and `[min, max]` intervals. */
   range?: boolean;
   /** Some rows store a state-keyed map instead of a scalar. */
@@ -24,6 +26,8 @@ export interface StoredProperty {
   conditional?: boolean;
   /** The numeric value may be a union of exact values and `[min, max]` intervals. */
   range?: boolean;
+  /** String literals the value may take in addition to `kind`. */
+  literals?: readonly string[];
 }
 
 interface DatasetFile {
@@ -116,6 +120,7 @@ export function buildDatasetFile(
       // A range field is numeric even when its stored values are intervals.
       kind: property?.range ? "number" : (property && declaredKind(property)) || inferKind(values),
       nullable: values.length !== rows.length,
+      ...(property?.literals ? { literals: property.literals } : {}),
       ...(property?.range ? { range: true } : {}),
       ...(property?.conditional ? { conditional: true } : {}),
       ...(property ? { label: property.name, unit: property.unit } : {}),

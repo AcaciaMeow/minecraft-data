@@ -28,7 +28,7 @@
         "@vitejs/plugin-react": "^6.3.1",
         "@vitest/browser-playwright": "^5.1.2",
         "cf": "^1.0.0",
-        "minecraft-data-extractor": "^1.0.0",
+        "minecraft-data-extractor": "^1.0.1",
         "minecraft-emojis": "^1.0.0",
         "oxfmt": "^0.82.0",
         "oxlint": "^1.97.0",
@@ -718,7 +718,7 @@
 
     "mdn-data": ["mdn-data@2.27.1", "", {}, "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ=="],
 
-    "minecraft-data-extractor": ["minecraft-data-extractor@1.0.0", "", { "dependencies": { "@run-slicer/vf": "^0.7.0-1.12.0", "adm-zip": "^0.6.1", "commander": "^15.1.0", "env-paths": "^4.0.0", "node-stream-zip": "^1.17.0", "tree-sitter": "^0.25.1", "tree-sitter-java": "^0.23.5" }, "bin": { "minecraft-data-extractor": "dist/cli.js" } }, "sha512-CrdCaJDMaMXuUHbQ28cqUyFfyg042CPzJJb/jpCM2BPyfHJe0ENnk2wupLeudJXC/TCPyme1MzqXAqzfeSCsKQ=="],
+    "minecraft-data-extractor": ["minecraft-data-extractor@1.0.1", "", { "dependencies": { "@run-slicer/vf": "^0.7.0-1.12.0", "adm-zip": "^0.6.1", "commander": "^15.1.0", "env-paths": "^4.0.0", "node-stream-zip": "^1.17.0", "tree-sitter": "^0.25.1", "tree-sitter-java": "^0.23.5" }, "bin": { "minecraft-data-extractor": "dist/cli.js" } }, "sha512-SBwj9F1NuT0allwQNzLBPImKc+LVwTCv7cJPO0c4d6LGTtRvfM2xViXONe35JCGmx00DVZlSVGjHX90Ec2mO9g=="],
 
     "minecraft-emojis": ["minecraft-emojis@1.0.0", "", { "dependencies": { "commander": "^15.1.0", "env-paths": "^4.0.0", "node-stream-zip": "^1.17.0", "pngjs": "^7.0.0" }, "bin": { "minecraft-emojis": "dist/cli.js" } }, "sha512-er8mPTNFlcSB3Sz+1EVREqxR3UhUqB8tdbA9YnRh/PzytX+PprOBs8kcnmzK9A+ttevP/tBrsNWsgTkxpUnyLQ=="],
 

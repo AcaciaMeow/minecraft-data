@@ -2,6 +2,7 @@ import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "
 import { t } from "#i18n/core.ts";
 
 import type { Dataset, FieldInfo, Row } from "./data-types.ts";
+import { facetLeaves } from "./facets.ts";
 import type { ValueKind } from "./query/types.ts";
 import { indexBlockTags } from "./tags.ts";
 
@@ -29,6 +30,8 @@ interface StoredField {
   key: string;
   kind: ValueKind;
   nullable: boolean;
+  /** String values the field accepts besides its kind, such as sticky's `partial`. */
+  literals?: readonly string[];
   /** A numeric field whose values may be unions of exact values and `[min, max]` intervals. */
   range?: boolean;
   /** Some rows store a state-keyed map instead of a scalar. */
@@ -114,7 +117,7 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
     throw new Error(t("error.datasetShape", { dataset: name, version }));
   }
 
-  const fields = file.fields.map(field => toFieldInfo(name, field)).sort(compareFieldOrder);
+  const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).sort(compareFieldOrder);
   const nullable = file.fields.filter(field => field.nullable);
   const emojis = name === "entities" ? {} : (await loadEmojis())[name];
 
@@ -146,7 +149,20 @@ function compareFieldOrder(a: FieldInfo, b: FieldInfo): number {
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
-function toFieldInfo(dataset: DatasetName, stored: StoredField): FieldInfo {
+/** Older data files omit `literals`; infer the extra string values so the kind stays what it is. */
+function fieldLiterals(stored: StoredField, rows: Record<string, unknown>[]): readonly string[] | undefined {
+  // shortcut: only string extras are inferred; a boolean field holding numbers would still reject them.
+  if (stored.literals?.length || (stored.kind !== "boolean" && stored.kind !== "number")) return stored.literals;
+  const literals = new Set<string>();
+  for (const row of rows) {
+    for (const leaf of facetLeaves(row[stored.key], false, stored.key)) {
+      if (typeof leaf === "string") literals.add(leaf);
+    }
+  }
+  return literals.size > 0 ? [...literals] : undefined;
+}
+
+function toFieldInfo(dataset: DatasetName, stored: StoredField, rows: Record<string, unknown>[]): FieldInfo {
   const meta = getFieldMeta(dataset, stored.key);
   const defaults: readonly string[] = DEFAULT_COLUMNS[dataset];
   const defaultIndex = defaults.indexOf(stored.key);
@@ -156,6 +172,7 @@ function toFieldInfo(dataset: DatasetName, stored: StoredField): FieldInfo {
     label: stored.label ?? fallbackLabel(stored.key),
     unit: stored.unit,
     kind: stored.kind,
+    literals: fieldLiterals(stored, rows),
     range: stored.range,
     conditional: stored.conditional,
     nullable: stored.nullable,

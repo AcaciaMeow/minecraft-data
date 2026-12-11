@@ -124,13 +124,15 @@ test("declared kinds and conditional flags come from the extractor metadata", ()
         fullCube: { "lit=true": true, "lit=false": false },
         lightEmission: { "lit=true": 15, "lit=false": 0 },
       },
+      { id: "slime_block", name: "Slime Block", sticky: "partial" },
     ],
-    ["id", "name", "fullCube", "lightEmission"],
+    ["id", "name", "fullCube", "lightEmission", "sticky"],
     {
       version: "test",
       properties: {
         fullCube: { name: "Full cube", kind: "boolean", conditional: true },
         lightEmission: { name: "Light emission", kind: "number", conditional: true },
+        sticky: { name: "Sticky", kind: "boolean", conditional: true, literals: ["partial"] },
       },
     },
   );
@@ -142,6 +144,10 @@ test("declared kinds and conditional flags come from the extractor metadata", ()
   expect(result.fields.find(field => field.key === "lightEmission")).toMatchObject({
     kind: "number",
     conditional: true,
+  });
+  expect(result.fields.find(field => field.key === "sticky")).toMatchObject({
+    kind: "boolean",
+    literals: ["partial"],
   });
 });
 

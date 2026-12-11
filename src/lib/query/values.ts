@@ -7,6 +7,8 @@ import type { QueryValue } from "./types.ts";
 /** Whether the field's facet holds this exact value; numbers are left to range comparisons. */
 export function fieldValueExists(dataset: Dataset, field: FieldInfo, value: QueryValue): boolean {
   if (value === null || typeof value === "number") return true;
+  if (typeof value === "string" && field.literals?.some(item => item.toLowerCase() === value.toLowerCase()))
+    return true;
   if (field.kind === "boolean" || field.kind === "number") return true;
   return hasFacetValue(dataset, field, value);
 }

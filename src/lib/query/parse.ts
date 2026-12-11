@@ -342,6 +342,10 @@ class Parser {
       );
     }
 
+    // A field may take string literals beyond its kind, such as sticky's `partial`.
+    const literal =
+      typeof value === "string" && field.literals?.some(item => item.toLowerCase() === value.toLowerCase()) === true;
+
     if (typeof value === "number" && field.kind !== "number" && field.kind !== "mixed" && field.kind !== "object") {
       throw new ParseFailure(
         t("query.error.expectedKind", {
@@ -361,11 +365,11 @@ class Parser {
       );
     }
 
-    if (typeof value === "string" && field.kind === "number") {
+    if (!literal && typeof value === "string" && field.kind === "number") {
       throw new ParseFailure(t("query.error.expectedNumber", { field: field.key }), this.tokenBeforeValue(), field.key);
     }
 
-    if (field.kind === "boolean" && typeof value !== "boolean") {
+    if (!literal && field.kind === "boolean" && typeof value !== "boolean") {
       throw new ParseFailure(
         t("query.error.expectedBoolean", { field: field.key }),
         this.tokenBeforeValue(),

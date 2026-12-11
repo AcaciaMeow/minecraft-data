@@ -44,3 +44,49 @@ test("field descriptions come from the website's field metadata", async () => {
   expect(dataset.fields[0]?.description).toBe("Hardness in seconds; -1 means unbreakable.");
   vi.unstubAllGlobals();
 });
+
+test("declared literals stay beside the kind instead of widening it", async () => {
+  const fields = [
+    { key: "id", kind: "string", nullable: false },
+    { key: "sticky", kind: "boolean", nullable: false, conditional: true, literals: ["partial"] },
+  ];
+  const rows = [
+    { id: "slime_block", sticky: "partial" },
+    { id: "stone", sticky: false },
+  ];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ version: "literal-test", fields, rows }))),
+  );
+
+  const dataset = await loadDataset("literal-test", "blocks", "literal-test/blocks.json");
+  const sticky = dataset.fields.find(field => field.key === "sticky");
+  expect(sticky?.kind).toBe("boolean");
+  expect(sticky?.literals).toEqual(["partial"]);
+  vi.unstubAllGlobals();
+});
+
+test("older data without literals infers the extra string values", async () => {
+  const fields = [
+    { key: "id", kind: "string", nullable: false },
+    { key: "sticky", kind: "boolean", nullable: false, conditional: true },
+    { key: "collisionSide", kind: "number", nullable: true, conditional: true },
+    { key: "liquid", kind: "boolean", nullable: false },
+  ];
+  const rows = [
+    { id: "bamboo", sticky: true, collisionSide: "locational", liquid: false },
+    { id: "slime_block", sticky: "partial", collisionSide: 16, liquid: false },
+    { id: "stone", sticky: false, collisionSide: 16, liquid: false },
+  ];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ version: "stale-literals-test", fields, rows }))),
+  );
+
+  const dataset = await loadDataset("stale-literals-test", "blocks", "stale-literals-test/blocks.json");
+  const field = (key: string) => dataset.fields.find(item => item.key === key);
+  expect(field("sticky")).toMatchObject({ kind: "boolean", literals: ["partial"] });
+  expect(field("collisionSide")).toMatchObject({ kind: "number", literals: ["locational"] });
+  expect(field("liquid")?.literals).toBe(undefined);
+  vi.unstubAllGlobals();
+});
