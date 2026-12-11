@@ -1,77 +1,107 @@
 import { Checkbox } from "@ark-ui/react/checkbox";
 import { useTheme, type ThemeSelection } from "@wrksz/themes/client";
 import { Check, Settings as SettingsIcon } from "lucide-react";
+import { useState } from "react";
 
 import { DialogPanel } from "#components/DialogPanel.tsx";
 import { useSettings } from "#hooks/useSettings.tsx";
+import { LOCALES, useI18n } from "#i18n/index.tsx";
+import { localeLabel } from "#i18n/locales.ts";
 
 export function SettingsDialog() {
   const { settings, update } = useSettings();
   const { theme, setTheme } = useTheme();
+  const { t, locale, setLocale } = useI18n();
+  const [pendingLocale, setPendingLocale] = useState<string | null>(null);
 
   return (
     <DialogPanel
-      label="Settings"
-      title="Settings"
-      description="Preferences are saved in this browser."
-      closeLabel="Close settings"
+      label={t("settings.label")}
+      title={t("settings.title")}
+      description={t("settings.description")}
+      closeLabel={t("settings.close")}
       contentClassName="settings-dialog"
       icon={<SettingsIcon size={15} />}
     >
       <label className="setting-row setting-row-control">
         <span className="setting-copy">
-          <span className="setting-title">Theme</span>
-          <span className="setting-description">System / Light / Dark</span>
+          <span className="setting-title">{t("settings.theme")}</span>
+          <span className="setting-description">{t("settings.themeDescription")}</span>
         </span>
         <select
           className="setting-select"
           value={theme ?? "system"}
           onChange={event => setTheme(event.target.value as ThemeSelection)}
         >
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          <option value="system">{t("settings.system")}</option>
+          <option value="light">{t("settings.light")}</option>
+          <option value="dark">{t("settings.dark")}</option>
         </select>
       </label>
+      {LOCALES.length > 1 && (
+        <label className="setting-row setting-row-control">
+          <span className="setting-copy">
+            <span className="setting-title">{t("settings.language")}</span>
+            <span className="setting-description">{t("settings.languageDescription")}</span>
+          </span>
+          <select
+            className="setting-select"
+            value={pendingLocale ?? locale}
+            disabled={pendingLocale !== null}
+            onChange={async event => {
+              const next = event.target.value;
+              setPendingLocale(next);
+              await setLocale(next);
+              setPendingLocale(null);
+            }}
+          >
+            {LOCALES.map(entry => (
+              <option key={entry.locale} value={entry.locale}>
+                {localeLabel(entry.locale)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <SettingRow
-        title="Group families"
-        description="Merge related entries, such as stairs, slabs and wool, or minecarts and boats, into one family row."
+        title={t("settings.groupFamilies")}
+        description={t("settings.groupFamiliesDescription")}
         checked={settings.groupFamilies}
         onChange={value => update({ groupFamilies: value })}
       />
       <SettingRow
-        title="Compress family subtables"
-        description="Show values and condition subtables at their natural height at the top of each family member instead of stretching them across the row."
+        title={t("settings.compressFamilyCells")}
+        description={t("settings.compressFamilyCellsDescription")}
         checked={settings.compressFamilyCells}
         onChange={value => update({ compressFamilyCells: value })}
       />
       <SettingRow
-        title="Fit properties to filtered rows"
-        description="Measure property widths from the filtered results instead of the full dataset."
+        title={t("settings.fitColumnsToFilter")}
+        description={t("settings.fitColumnsToFilterDescription")}
         checked={settings.fitColumnsToFilter}
         onChange={value => update({ fitColumnsToFilter: value })}
       />
       <SettingRow
-        title="Sticky name property"
-        description="Keep the name property visible while scrolling the table sideways."
+        title={t("settings.stickyNameColumn")}
+        description={t("settings.stickyNameColumnDescription")}
         checked={settings.stickyNameColumn}
         onChange={value => update({ stickyNameColumn: value })}
       />
       <SettingRow
-        title="Show all conditional values"
-        description="Turn off to show and search only conditional branches that match active property filters and the query."
+        title={t("settings.showAllConditionalValues")}
+        description={t("settings.showAllConditionalValuesDescription")}
         checked={settings.showAllConditionalValues}
         onChange={value => update({ showAllConditionalValues: value })}
       />
       <SettingRow
-        title="Fill cells with value colors"
-        description="Use the whole cell background for values that have a color instead of a badge."
+        title={t("settings.fillCellBackground")}
+        description={t("settings.fillCellBackgroundDescription")}
         checked={settings.fillCellBackground}
         onChange={value => update({ fillCellBackground: value })}
       />
       <SettingRow
-        title="Striped rows"
-        description="Alternate row backgrounds to make wide rows easier to follow."
+        title={t("settings.stripedRows")}
+        description={t("settings.stripedRowsDescription")}
         checked={settings.stripedRows}
         onChange={value => update({ stripedRows: value })}
       />

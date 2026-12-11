@@ -3,11 +3,13 @@ import { Portal } from "@ark-ui/react/portal";
 import { Info } from "lucide-react";
 import { Fragment, memo, useEffect, useMemo, useState } from "react";
 
+import { formatNumber } from "#i18n/core.ts";
+import { useI18n } from "#i18n/index.tsx";
 import { cellFillClass, valueBadge } from "#lib/cell-fill.ts";
 import { buildConditionalRows, groupConditionalRows } from "#lib/conditional.ts";
 import type { FamilyInfo, FieldInfo } from "#lib/data-types.ts";
 import { hasSelectedFacet } from "#lib/facets.ts";
-import { isRangeValue, numberFormat, rangeLabel } from "#lib/range.ts";
+import { isRangeValue, rangeLabel } from "#lib/range.ts";
 
 import { BlockEmoji } from "./BlockEmoji.tsx";
 import { ArrayCells, ConditionalValueView, MapColor, type MapColors } from "./CellParts.tsx";
@@ -40,8 +42,10 @@ export const CellValue = memo(function CellValue({
   conditionWidths?: number[];
   valueWidth?: number;
 }) {
+  const { t } = useI18n();
   if (value === null || value === undefined) {
-    if (value === null && field.key === "placementConditions") return <span className="cell-missing">unknown</span>;
+    if (value === null && field.key === "placementConditions")
+      return <span className="cell-missing">{t("common.unknown")}</span>;
     return <span className="cell-missing">—</span>;
   }
 
@@ -55,7 +59,7 @@ export const CellValue = memo(function CellValue({
   }
 
   if (typeof value === "number") {
-    return <span className="cell-number">{numberFormat.format(value)}</span>;
+    return <span className="cell-number">{formatNumber(value)}</span>;
   }
 
   if (isRangeValue(field.range, value)) {
@@ -65,8 +69,8 @@ export const CellValue = memo(function CellValue({
   if (Array.isArray(value)) {
     if (field.key === "placementConditions") return <PlacementConditions value={value} />;
     if (value.length === 0) return <span className="cell-missing">—</span>;
-    const numeric = value.every(item => typeof item === "number");
-    const items = value.map(item => (numeric ? numberFormat.format(item as number) : String(item)));
+    const numeric = value.every((item): item is number => typeof item === "number");
+    const items = value.map(item => (numeric ? formatNumber(item) : String(item)));
     return <ArrayCells items={items} numeric={numeric} />;
   }
 
@@ -131,6 +135,7 @@ function FamilyEmoji({ family, emojis }: { family: FamilyInfo; emojis: Record<st
 }
 
 function FamilyInfoTrigger({ family }: { family: FamilyInfo }) {
+  const { t } = useI18n();
   const emojis = useEmojis();
   return (
     <HoverCard.Root
@@ -143,7 +148,7 @@ function FamilyInfoTrigger({ family }: { family: FamilyInfo }) {
       <HoverCard.Trigger
         type="button"
         className="family-info"
-        aria-label={`Show all ${family.members.length} ${family.label} members`}
+        aria-label={t("family.showAll", { count: family.members.length, label: family.label })}
       >
         <Info size={12} />
       </HoverCard.Trigger>
@@ -151,7 +156,7 @@ function FamilyInfoTrigger({ family }: { family: FamilyInfo }) {
         <HoverCard.Positioner className="popover-positioner">
           <HoverCard.Content className="hover-card family-card">
             <div className="family-card-head">
-              {family.label} · {family.members.length} members
+              {t("family.heading", { label: family.label, count: family.members.length })}
             </div>
             <MemberList members={family.members} emojis={emojis} />
           </HoverCard.Content>

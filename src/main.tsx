@@ -10,6 +10,8 @@ import { StrictMode } from "react";
 import { preload } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { initializeLocale } from "#i18n/core.ts";
+
 import { router } from "./router.tsx";
 
 import "#styles/index.css";
@@ -19,10 +21,13 @@ for (const url of [sansUrl, mono400Url, mono500Url]) {
   preload(url, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ClientThemeProvider>
-      <RouterProvider router={router} />
-    </ClientThemeProvider>
-  </StrictMode>,
-);
+// A saved non-default language is a lazy chunk; render once it is ready to avoid an English flash.
+void initializeLocale().then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <ClientThemeProvider>
+        <RouterProvider router={router} />
+      </ClientThemeProvider>
+    </StrictMode>,
+  );
+});

@@ -14,6 +14,8 @@ import {
   type ReactNode,
 } from "react";
 
+import type { MessageKey } from "#i18n/core.ts";
+import { useI18n } from "#i18n/index.tsx";
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 import { tokenClass } from "#lib/query/highlight.ts";
 import { buildFieldLookup } from "#lib/query/parse.ts";
@@ -62,6 +64,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   { dataset, engine, query, error, recent, onQueryChange, onRemoveRecent, onFocusChange },
   ref,
 ) {
+  const { t, locale } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -71,7 +74,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   const [cursor, setCursor] = useState(query.length);
   const [open, setOpen] = useState(false);
 
-  const suggestions = useMemo(() => engine.suggest({ query, cursor, recent }), [engine, query, cursor, recent]);
+  const suggestions = useMemo(() => engine.suggest({ query, cursor, recent }), [engine, query, cursor, recent, locale]);
 
   const collection = useMemo(
     () =>
@@ -285,13 +288,13 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
             <Combobox.Input
               ref={inputRef}
               className="search-input"
-              aria-label={`Search ${dataset.name}`}
+              aria-label={t("search.label", { dataset: t(`dataset.${dataset.name}.title`) })}
               aria-invalid={Boolean(error)}
               maxLength={MAX_QUERY_LENGTH}
               spellCheck={false}
               autoComplete="off"
               autoCapitalize="off"
-              placeholder="Search by name, ID, or property expression…"
+              placeholder={t("search.placeholder")}
               onFocus={() => {
                 setCursor(caretOf(inputRef.current, query.length));
                 onFocusChange(true);
@@ -339,7 +342,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
                 <button
                   type="button"
                   className="icon-btn search-clear"
-                  aria-label="Clear search"
+                  aria-label={t("search.clear")}
                   onPointerDown={event => event.preventDefault()}
                   onClick={() => {
                     combobox.setInputValue("", "clear-trigger");
@@ -354,7 +357,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
               </Tooltip.Trigger>
               <Portal>
                 <Tooltip.Positioner className="tooltip-positioner">
-                  <Tooltip.Content className="tooltip">Clear search</Tooltip.Content>
+                  <Tooltip.Content className="tooltip">{t("search.clear")}</Tooltip.Content>
                 </Tooltip.Positioner>
               </Portal>
             </Tooltip.Root>
@@ -379,7 +382,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
             <Combobox.Positioner className="suggestion-positioner">
               <Combobox.Content className="suggestions-panel">
                 {suggestions.length === 0 ? (
-                  <Combobox.Empty className="suggestion-empty">No matching properties or values.</Combobox.Empty>
+                  <Combobox.Empty className="suggestion-empty">{t("search.empty")}</Combobox.Empty>
                 ) : (
                   <>
                     {collection.group().map(([group, items]) => (
@@ -389,7 +392,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
                         </Combobox.ItemGroupLabel>
                         {items.map(item => (
                           <Combobox.Item className="suggestion-item" item={item} key={item.id}>
-                            <span className={`suggestion-kind kind-${item.kind}`}>{kindLabel(item.kind)}</span>
+                            <span className={`suggestion-kind kind-${item.kind}`}>{kindLabel(item.kind, t)}</span>
                             <Combobox.ItemText className="suggestion-label">
                               <Highlight text={item.label} needle={needle} />
                             </Combobox.ItemText>
@@ -398,7 +401,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
                               <button
                                 type="button"
                                 className="suggestion-remove"
-                                aria-label={`Remove ${item.label} from recent searches`}
+                                aria-label={t("search.removeRecent", { query: item.label })}
                                 onPointerDown={event => {
                                   event.preventDefault();
                                   event.stopPropagation();
@@ -418,9 +421,9 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
                       </Combobox.ItemGroup>
                     ))}
                     <div className="suggestion-footer">
-                      <span>↑↓ navigate</span>
-                      <span>↵ insert</span>
-                      <span>esc close</span>
+                      <span>{t("search.hint.navigate")}</span>
+                      <span>{t("search.hint.insert")}</span>
+                      <span>{t("search.hint.close")}</span>
                     </div>
                   </>
                 )}
@@ -438,20 +441,20 @@ function caretOf(input: HTMLInputElement | null, fallback: number): number {
   return input?.selectionEnd ?? fallback;
 }
 
-function kindLabel(kind: Suggestion["kind"]): string {
+function kindLabel(kind: Suggestion["kind"], t: (key: MessageKey) => string): string {
   switch (kind) {
     case "field":
-      return "prop";
+      return t("search.kind.field");
     case "operator":
-      return "op";
+      return t("search.kind.operator");
     case "value":
-      return "value";
+      return t("search.kind.value");
     case "keyword":
-      return "logic";
+      return t("search.kind.keyword");
     case "term":
-      return "term";
+      return t("search.kind.term");
     case "recent":
-      return "recent";
+      return t("search.kind.recent");
   }
 }
 

@@ -1,9 +1,11 @@
+import { formatNumber, t } from "#i18n/core.ts";
+
 import { valueBadge } from "./cell-fill.ts";
 import { buildConditionalRows, type ConditionalRow } from "./conditional.ts";
 import type { FamilyMember, FieldInfo, Row } from "./data-types.ts";
 import { selectFamilyMembers } from "./family-layout.ts";
 import { placementLines } from "./placement.ts";
-import { numberFormat, rangeLabel, rangeOutcomes } from "./range.ts";
+import { rangeLabel, rangeOutcomes } from "./range.ts";
 import type { TableMetrics } from "./table-metrics.ts";
 
 const ARRAY_CELL_MAX = 250;
@@ -30,13 +32,13 @@ function subcellPadding(metrics: TableMetrics): number {
 
 function valueText(value: unknown): string {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return numberFormat.format(value);
+  if (typeof value === "boolean") return value ? t("common.yes") : t("common.no");
+  if (typeof value === "number") return formatNumber(value);
   return String(value);
 }
 
 function arrayItems(value: unknown[]): string[] {
-  return value.map(item => (typeof item === "number" ? numberFormat.format(item) : String(item)));
+  return value.map(item => (typeof item === "number" ? formatNumber(item) : String(item)));
 }
 
 function arrayWidth(items: string[], measure: Measure, metrics: TableMetrics): number {
@@ -185,12 +187,12 @@ function cellWidth(
   const variant = sharedVariantWidth(value, field, row, measure, metrics, familyMembers);
 
   if (value === null || value === undefined) {
-    const text = field.key === "placementConditions" && value === null ? "unknown" : "—";
+    const text = field.key === "placementConditions" && value === null ? t("common.unknown") : "—";
     return measure(text) + padding + variant;
   }
   if (typeof value === "boolean")
-    return Math.max(metrics.boolMinWidth, measure("Yes") + metrics.boolPadX * 2) + padding + variant;
-  if (typeof value === "number") return measure(numberFormat.format(value)) + padding + variant;
+    return Math.max(metrics.boolMinWidth, measure(t("common.yes")) + metrics.boolPadX * 2) + padding + variant;
+  if (typeof value === "number") return measure(formatNumber(value)) + padding + variant;
   if (field.range === true) {
     const ranges = rangeOutcomes(value);
     if (ranges) return measure(rangeLabel(ranges)) + padding + variant;

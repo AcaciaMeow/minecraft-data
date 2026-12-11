@@ -1,3 +1,5 @@
+import { t } from "#i18n/core.ts";
+
 import type { FieldInfo, Row } from "./data-types.ts";
 import { facetKey, facetLeaves } from "./facets.ts";
 import { walkQuery, type QueryNode } from "./query/types.ts";
@@ -49,7 +51,7 @@ export function isEmptyFilter(filter: ColumnFilter | undefined): boolean {
 }
 
 export function filterSummary(filter: ColumnFilter): string {
-  return filter.selected.length === 0 ? "None" : `${filter.selected.length} selected`;
+  return filter.selected.length === 0 ? t("filter.none") : t("filter.selected", { count: filter.selected.length });
 }
 
 /** Active filters as facet sets, or undefined while hidden conditional branches stay searchable. */

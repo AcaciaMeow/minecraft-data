@@ -1,14 +1,16 @@
 import { createRouter, useRouterState } from "@tanstack/react-router";
 
 import { DatasetSkeleton } from "#components/DatasetSkeleton.tsx";
-import { DATASETS, datasetForPath } from "#data/fields.ts";
+import { datasetForPath } from "#data/fields.ts";
+import { useI18n } from "#i18n/index.tsx";
 
 import { routeTree } from "./routeTree.gen.ts";
 
 function PendingDataset() {
+  const { t } = useI18n();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const name = datasetForPath(pathname);
-  return <DatasetSkeleton title={DATASETS[name].title} version={null} />;
+  return <DatasetSkeleton title={t(`dataset.${name}.title`)} version={null} />;
 }
 
 function stringifySearch(search: Record<string, unknown>): string {

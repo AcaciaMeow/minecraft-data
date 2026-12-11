@@ -1,5 +1,6 @@
 import Fuse, { type FuseResult } from "fuse.js";
 
+import { t, type MessageKey } from "#i18n/core.ts";
 import type { Dataset, FacetValue, FieldInfo } from "#lib/data-types.ts";
 import { BLANK_KEY, getFacet } from "#lib/facets.ts";
 
@@ -49,26 +50,26 @@ interface BlockSearchItem {
   name: string;
 }
 
-const SUPPORT_DETAILS: Record<SupportTerm, string> = {
-  supportsAbove: "supports a block above",
-  supportsBelow: "supports a block below",
-  supportsSide: "supports a block on a side",
-  canBePlacedAbove: "can be placed above a block",
-  canBePlacedBelow: "can be placed below a block",
-  canBePlacedSide: "can be placed on a side of a block",
-  canAttachTo: "can be attached to a block",
+const SUPPORT_DETAILS: Record<SupportTerm, MessageKey> = {
+  supportsAbove: "suggest.support.supportsAbove",
+  supportsBelow: "suggest.support.supportsBelow",
+  supportsSide: "suggest.support.supportsSide",
+  canBePlacedAbove: "suggest.support.canBePlacedAbove",
+  canBePlacedBelow: "suggest.support.canBePlacedBelow",
+  canBePlacedSide: "suggest.support.canBePlacedSide",
+  canAttachTo: "suggest.support.canAttachTo",
 };
 
-const OPERATOR_LABELS: Record<QueryOp | "IN", string> = {
-  "=": "equals",
-  "!=": "does not equal",
-  ">": "greater than",
-  ">=": "greater than or equal",
-  "<": "less than",
-  "<=": "less than or equal",
-  "~": "contains",
-  "!~": "does not contain",
-  IN: "in a list",
+const OPERATOR_LABELS: Record<QueryOp | "IN", MessageKey> = {
+  "=": "suggest.operator.equals",
+  "!=": "suggest.operator.notEquals",
+  ">": "suggest.operator.greaterThan",
+  ">=": "suggest.operator.greaterThanOrEqual",
+  "<": "suggest.operator.lessThan",
+  "<=": "suggest.operator.lessThanOrEqual",
+  "~": "suggest.operator.contains",
+  "!~": "suggest.operator.doesNotContain",
+  IN: "suggest.operator.inList",
 };
 
 export class SuggestionEngine {
@@ -176,7 +177,14 @@ export class SuggestionEngine {
 
     if (last && isKeywordToken(last, "IN")) {
       return [
-        { id: "list", kind: "keyword", group: "Operators", label: "[", detail: "list of values", insertText: "[" },
+        {
+          id: "list",
+          kind: "keyword",
+          group: t("suggest.group.operators"),
+          label: "[",
+          detail: t("suggest.detail.listOfValues"),
+          insertText: "[",
+        },
       ];
     }
 
@@ -236,7 +244,7 @@ export class SuggestionEngine {
     const items = recent.slice(0, 5).map((query, index) => ({
       id: `recent-${index}`,
       kind: "recent" as const,
-      group: "Recent",
+      group: t("suggest.group.recent"),
       label: query,
       insertText: query,
     }));
@@ -251,9 +259,9 @@ export class SuggestionEngine {
       terms.map(term => ({
         id: `term-${term}`,
         kind: "term" as const,
-        group: "Support",
+        group: t("suggest.group.support"),
         label: term,
-        detail: SUPPORT_DETAILS[term],
+        detail: t(SUPPORT_DETAILS[term]),
         insertText: `${term} `,
       })),
       terms.length,
@@ -266,7 +274,7 @@ export class SuggestionEngine {
       matches.slice(0, 8).map(block => ({
         id: `block-${block.id}`,
         kind: "value" as const,
-        group: "Blocks",
+        group: t("suggest.group.blocks"),
         label: block.id,
         detail: block.name,
         insertText: `${block.id} `,
@@ -288,9 +296,9 @@ export class SuggestionEngine {
       results.slice(0, 8).map(field => ({
         id: `field-${field.key}`,
         kind: "field" as const,
-        group: "Properties",
+        group: t("suggest.group.properties"),
         label: field.label,
-        detail: [field.kind, field.unit].filter(Boolean).join(" · "),
+        detail: [t(`kind.${field.kind}`), field.unit].filter(Boolean).join(" · "),
         insertText: `${field.key} `,
       })),
       results.length,
@@ -308,9 +316,9 @@ export class SuggestionEngine {
       operators.map(op => ({
         id: `op-${field.key}-${op}`,
         kind: "operator" as const,
-        group: "Operators",
+        group: t("suggest.group.operators"),
         label: op,
-        detail: OPERATOR_LABELS[op],
+        detail: t(OPERATOR_LABELS[op]),
         insertText: op === "IN" ? "IN [" : `${op} `,
       })),
       operators.length,
@@ -326,9 +334,9 @@ export class SuggestionEngine {
           {
             id: `value-${field.key}-null`,
             kind: "value" as const,
-            group: "Values",
+            group: t("suggest.group.values"),
             label: "null",
-            detail: "missing value",
+            detail: t("suggest.detail.missingValue"),
             insertText: "null ",
           },
         ],
@@ -351,9 +359,9 @@ export class SuggestionEngine {
     const suggestions = known.slice(0, 8).map(item => ({
       id: `value-${field.key}-${item.key}`,
       kind: "value" as const,
-      group: "Values",
+      group: t("suggest.group.values"),
       label: item.label,
-      detail: `${item.count.toLocaleString()} ${item.count === 1 ? "row" : "rows"}`,
+      detail: t("suggest.detail.rows", { count: item.count }),
       insertText: `${formatQueryValue(item.value)} `,
     }));
     let total = known.length;
@@ -362,9 +370,9 @@ export class SuggestionEngine {
       suggestions.push({
         id: `value-${field.key}-null`,
         kind: "value",
-        group: "Values",
+        group: t("suggest.group.values"),
         label: "null",
-        detail: "missing value",
+        detail: t("suggest.detail.missingValue"),
         insertText: "null ",
       });
       total += 1;
@@ -377,9 +385,9 @@ export class SuggestionEngine {
         suggestions.push({
           id: `value-${field.key}-${literal}`,
           kind: "value",
-          group: "Values",
+          group: t("suggest.group.values"),
           label: literal,
-          detail: "boolean",
+          detail: t("suggest.detail.boolean"),
           insertText: `${literal} `,
         });
         total += 1;
@@ -395,9 +403,9 @@ export class SuggestionEngine {
       keywords.map(keyword => ({
         id: `logic-${keyword}`,
         kind: "keyword" as const,
-        group: "Logic",
+        group: t("suggest.group.logic"),
         label: keyword,
-        detail: keyword === "IN" ? "list membership" : "boolean operator",
+        detail: keyword === "IN" ? t("suggest.detail.listMembership") : t("suggest.detail.booleanOperator"),
         insertText: keyword === "IN" ? "IN [" : `${keyword} `,
       })),
       keywords.length,

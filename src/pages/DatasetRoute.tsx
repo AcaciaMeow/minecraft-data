@@ -8,7 +8,9 @@ import {
 } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import { DATASET_ROUTES, DATASETS, type DatasetName } from "#data/fields.ts";
+import { DATASET_ROUTES, type DatasetName } from "#data/fields.ts";
+import { t } from "#i18n/core.ts";
+import { useI18n } from "#i18n/index.tsx";
 import type { Dataset } from "#lib/data-types.ts";
 import { loadDataset, loadManifest } from "#lib/dataset.ts";
 import { MAX_FILTERS_LENGTH } from "#lib/filters.ts";
@@ -44,7 +46,7 @@ export async function loadDatasetRoute(name: DatasetName, requested: string | un
   const manifest = await loadManifest();
   const version = resolveVersion(manifest, requested) ?? manifest.latest;
   const path = datasetPath(manifest, version, name);
-  if (!path) throw new Error(`No ${name} data is listed for Minecraft ${version}.`);
+  if (!path) throw new Error(t("error.noData", { dataset: name, version }));
   return { dataset: await loadDataset(version, name, path), version };
 }
 
@@ -103,15 +105,16 @@ function DatasetRoutePage({ name }: { name: DatasetName }) {
 }
 
 function DatasetError({ name, error }: { name: DatasetName; error: unknown }) {
+  const { t } = useI18n();
   const router = useRouter();
   return (
     <section className="page page-state">
-      <h1 className="page-title">Minecraft {DATASETS[name].title}</h1>
-      <p className="page-subtitle">Couldn’t load this dataset.</p>
+      <h1 className="page-title">{t("page.heading", { dataset: t(`dataset.${name}.title`) })}</h1>
+      <p className="page-subtitle">{t("dataset.error")}</p>
       <div className="error-panel">
         <p>{error instanceof Error ? error.message : String(error)}</p>
         <button type="button" className="button" onClick={() => void router.invalidate()}>
-          Retry
+          {t("common.retry")}
         </button>
       </div>
     </section>

@@ -5,6 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check, Filter, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useI18n } from "#i18n/index.tsx";
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 import { getFacet } from "#lib/facets.ts";
 import type { ColumnFilter } from "#lib/filters.ts";
@@ -18,7 +19,7 @@ interface FilterPopoverProps {
 }
 
 export function FilterPopover({ dataset, field, filter, onChange }: FilterPopoverProps) {
-  const unit = field.unit ? ` (${field.unit})` : "";
+  const { t } = useI18n();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const searchId = `filter-search-${field.key}`;
@@ -53,7 +54,11 @@ export function FilterPopover({ dataset, field, filter, onChange }: FilterPopove
       <Popover.Trigger
         ref={triggerRef}
         className={`filter-trigger${filter ? " is-active" : ""}`}
-        aria-label={`Filter ${field.label}${unit}`}
+        aria-label={
+          field.unit
+            ? t("filter.triggerUnit", { field: field.label, unit: field.unit })
+            : t("filter.trigger", { field: field.label })
+        }
         aria-pressed={Boolean(filter)}
       >
         <Filter size={13} />
@@ -83,6 +88,7 @@ function FilterPanel({
   onChange: (filter: ColumnFilter | undefined) => void;
 }) {
   const [search, setSearch] = useState("");
+  const { t, formatNumber } = useI18n();
   const facet = useMemo(() => getFacet(dataset, field), [dataset, field]);
   const valueFuse = useMemo(() => createFuse(facet.values, ["label"]), [facet.values]);
   const allKeys = useMemo(() => facet.values.map(value => value.key), [facet]);
@@ -115,16 +121,20 @@ function FilterPanel({
       <div className="popover-heading">
         <div>
           <Popover.Title className="popover-title">
-            Filter · {field.label}
-            {field.unit ? ` (${field.unit})` : ""}
+            {field.unit
+              ? t("filter.titleUnit", { field: field.label, unit: field.unit })
+              : t("filter.title", { field: field.label })}
           </Popover.Title>
           <Popover.Description className="popover-description">
             {filter
-              ? `${selected.size.toLocaleString()} of ${allKeys.length.toLocaleString()} selected`
-              : "All values selected."}
+              ? t("filter.selectedOf", {
+                  selected: formatNumber(selected.size),
+                  total: formatNumber(allKeys.length),
+                })
+              : t("filter.allSelected")}
           </Popover.Description>
         </div>
-        <Popover.CloseTrigger className="icon-btn" aria-label="Close filter">
+        <Popover.CloseTrigger className="icon-btn" aria-label={t("filter.close")}>
           <X size={15} />
         </Popover.CloseTrigger>
       </div>
@@ -138,16 +148,16 @@ function FilterPanel({
           setSearch(event.target.value);
           scrollRef.current?.scrollTo({ top: 0 });
         }}
-        placeholder={`Find ${field.label.toLowerCase()} values…`}
-        aria-label={`Find ${field.label} values`}
+        placeholder={t("filter.searchPlaceholder", { field: field.label })}
+        aria-label={t("filter.searchLabel", { field: field.label })}
       />
 
       <div className="filter-actions">
         <button type="button" className="text-button" onClick={() => onChange(undefined)}>
-          Select all
+          {t("filter.selectAll")}
         </button>
         <button type="button" className="text-button" onClick={() => onChange({ type: "values", selected: [] })}>
-          Deselect all
+          {t("filter.deselectAll")}
         </button>
       </div>
 
@@ -176,7 +186,7 @@ function FilterPanel({
                     </Checkbox.Control>
                     <Checkbox.Label className="checkbox-label">
                       <span className="checkbox-text">{value.label}</span>
-                      <span className="checkbox-count">{value.count.toLocaleString()}</span>
+                      <span className="checkbox-count">{formatNumber(value.count)}</span>
                     </Checkbox.Label>
                     <Checkbox.HiddenInput />
                   </Checkbox.Root>
@@ -185,13 +195,13 @@ function FilterPanel({
             })}
           </div>
         ) : (
-          <div className="filter-empty">No matching values.</div>
+          <div className="filter-empty">{t("filter.empty")}</div>
         )}
       </div>
 
       <div className="popover-footer">
         <button type="button" className="text-button" onClick={() => onChange(undefined)} disabled={!filter}>
-          Clear filter
+          {t("filter.clearOne")}
         </button>
       </div>
     </>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useI18n } from "#i18n/index.tsx";
 import type { FieldInfo } from "#lib/data-types.ts";
 import { formatQueryValue } from "#lib/query/syntax.ts";
 import type { QueryError, QueryNode } from "#lib/query/types.ts";
@@ -24,6 +25,7 @@ export function QueryPreview({
   onSelectSpan,
   trailing,
 }: QueryPreviewProps) {
+  const { t } = useI18n();
   const labels = new Map(fields.map(field => [field.key, field.label]));
 
   return (
@@ -32,13 +34,15 @@ export function QueryPreview({
         {error ? (
           <span className="query-error">
             {error.message}
-            {errorSuggestion ? <span className="query-error-hint"> Did you mean `{errorSuggestion}`?</span> : null}
-            {isStale ? <span className="query-error-hint"> Last valid query is still applied.</span> : null}
+            {errorSuggestion ? (
+              <span className="query-error-hint"> {t("query.errorHint", { suggestion: errorSuggestion })}</span>
+            ) : null}
+            {isStale ? <span className="query-error-hint"> {t("query.stale")}</span> : null}
           </span>
         ) : ast ? (
           <PreviewNode node={ast} labels={labels} onSelectSpan={onSelectSpan} />
         ) : (
-          <span className="query-hint">Type a name or an expression.</span>
+          <span className="query-hint">{t("query.hint")}</span>
         )}
       </div>
       {trailing && (error || ast) && <span className="query-status-divider" aria-hidden="true" />}

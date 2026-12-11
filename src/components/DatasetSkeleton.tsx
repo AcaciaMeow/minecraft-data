@@ -1,11 +1,14 @@
 import { CircleHelp, Columns3, EllipsisVertical } from "lucide-react";
 
+import { useI18n } from "#i18n/index.tsx";
+
 export function DatasetSkeleton({ title, version }: { title: string; version: string | null }) {
+  const { t } = useI18n();
   return (
-    <section className="page page-skeleton" aria-busy="true" aria-label={`Loading Minecraft ${title.toLowerCase()}`}>
+    <section className="page page-skeleton" aria-busy="true" aria-label={t("skeleton.loading", { dataset: title })}>
       <header className="page-head">
         <div>
-          <h1 className="page-title">Minecraft {title}</h1>
+          <h1 className="page-title">{t("page.heading", { dataset: title })}</h1>
           <div className="page-facts">
             <span className="skeleton skeleton-text skeleton-facts-count" />
             <span className="skeleton skeleton-text skeleton-facts-props" />
@@ -21,11 +24,11 @@ export function DatasetSkeleton({ title, version }: { title: string; version: st
               <input
                 className="search-input shell-placeholder"
                 disabled
-                placeholder={`Loading Minecraft ${title.toLowerCase()}…`}
+                placeholder={t("skeleton.loading", { dataset: title })}
               />
             </div>
             <span className="search-shortcut">/</span>
-            <button type="button" className="icon-btn" disabled aria-label="Search syntax help">
+            <button type="button" className="icon-btn" disabled aria-label={t("help.label")}>
               <CircleHelp size={15} />
             </button>
           </div>
@@ -33,9 +36,9 @@ export function DatasetSkeleton({ title, version }: { title: string; version: st
         <div className="toolbar-actions">
           <button type="button" className="button columns-button" disabled>
             <Columns3 size={15} />
-            <span>Properties</span>
+            <span>{t("columns.button")}</span>
           </button>
-          <button type="button" className="button menu-button" disabled aria-label="More actions">
+          <button type="button" className="button menu-button" disabled aria-label={t("menu.more")}>
             <EllipsisVertical size={16} />
           </button>
         </div>

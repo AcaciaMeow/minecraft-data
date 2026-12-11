@@ -22,6 +22,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 import { useSettings } from "#hooks/useSettings.tsx";
+import { useI18n } from "#i18n/index.tsx";
 import { cellFillClass } from "#lib/cell-fill.ts";
 import {
   conditionalWidthsByField,
@@ -113,8 +114,12 @@ export const DataTable = memo(function DataTable({
   onClear,
   memberFilter,
 }: DataTableProps) {
+  const { locale, t } = useI18n();
   const [sorting, setSorting] = useState<TableSort | null>({ id: "name", desc: false });
-  const sortedRows = useMemo(() => sortTableRows(rows, sorting, dataset.fields), [dataset.fields, rows, sorting]);
+  const sortedRows = useMemo(
+    () => sortTableRows(rows, sorting, dataset.fields),
+    [dataset.fields, locale, rows, sorting],
+  );
 
   const { settings } = useSettings();
   const selectedFilters = useMemo(
@@ -163,7 +168,7 @@ export const DataTable = memo(function DataTable({
 
     const fitRows = settings.fitColumnsToFilter && rows.length > 0;
     const widthRows = fitRows ? rows : dataset.rows;
-    const key = `${font}|${fontsReady}`;
+    const key = `${font}|${fontsReady}|${locale}`;
     const metricsKey = JSON.stringify(metrics);
     return {
       columnWidths: measureColumnWidthsCached(
@@ -179,7 +184,7 @@ export const DataTable = memo(function DataTable({
       // Over the rendered rows, so every subtable reserves only its own condition and value widths.
       conditionalWidths: conditionalWidthsByField(visibleFields, rows, measure, metrics, key, metricsKey),
     };
-  }, [dataset.name, dataset.rows, fontsReady, memberFilter, rows, settings.fitColumnsToFilter, visibleFields]);
+  }, [dataset.name, dataset.rows, fontsReady, locale, memberFilter, rows, settings.fitColumnsToFilter, visibleFields]);
 
   const gridTemplate = columnWidths.map(width => `${width}px`).join(" ");
 
@@ -331,10 +336,10 @@ export const DataTable = memo(function DataTable({
         >
           <div className="grid-cell grid-empty-cell" role="cell">
             <div className="empty-state">
-              <strong>No {dataset.name} match this query.</strong>
-              <span>Try removing a filter or simplifying the expression.</span>
+              <strong>{t("table.empty.title", { entry: t(`dataset.${dataset.name}.entry`, { count: 0 }) })}</strong>
+              <span>{t("table.empty.hint")}</span>
               <button type="button" className="button" onClick={onClear}>
-                Clear search and filters
+                {t("table.empty.clear")}
               </button>
             </div>
           </div>
@@ -351,7 +356,7 @@ export const DataTable = memo(function DataTable({
             <div
               className={`table-grid${settings.stickyNameColumn ? " is-name-sticky" : ""}${headerMode === "single-axis" ? " is-single-axis" : ""}`}
               role="table"
-              aria-label={`${dataset.name} data`}
+              aria-label={t("table.aria", { dataset: t(`dataset.${dataset.name}.title`) })}
               aria-rowcount={rows.length + 1}
             >
               {headerMode === "single-axis" ? (
@@ -371,8 +376,15 @@ export const DataTable = memo(function DataTable({
           </DndContext>
           <div className="table-footer">
             <span>
-              Showing {rows.length} of {dataset.rows.length} {grouped ? "entries" : dataset.name} |{" "}
-              {dataset.fields.length} properties · {visibleFields.length} visible
+              {t("table.showing", {
+                shown: rows.length,
+                total: dataset.rows.length,
+                entry: grouped
+                  ? t("table.entries", { count: dataset.rows.length })
+                  : t(`dataset.${dataset.name}.entry`, { count: dataset.rows.length }),
+              })}{" "}
+              | {t("table.properties", { count: dataset.fields.length })} ·{" "}
+              {t("table.visible", { count: visibleFields.length })}
             </span>
           </div>
         </div>
@@ -498,6 +510,7 @@ interface SortableHeaderProps {
 }
 
 function SortableHeader({ field, dataset, sort, onToggleSort, filter, onFilterChange }: SortableHeaderProps) {
+  const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: field.key });
   const sorted = sort ? (sort.desc ? "desc" : "asc") : false;
   const ariaSort = sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none";
@@ -521,14 +534,14 @@ function SortableHeader({ field, dataset, sort, onToggleSort, filter, onFilterCh
             <button
               type="button"
               className="drag-handle"
-              aria-label={`Reorder ${field.label}`}
+              aria-label={t("table.header.reorder", { field: field.label })}
               {...attributes}
               {...listeners}
             />
           </Tooltip.Trigger>
           <Portal>
             <Tooltip.Positioner className="tooltip-positioner">
-              <Tooltip.Content className="tooltip">{`Drag to reorder ${field.label}`}</Tooltip.Content>
+              <Tooltip.Content className="tooltip">{t("table.header.drag", { field: field.label })}</Tooltip.Content>
             </Tooltip.Positioner>
           </Portal>
         </Tooltip.Root>

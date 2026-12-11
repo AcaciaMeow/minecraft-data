@@ -12,9 +12,10 @@ import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
 import { SettingsDialog } from "#components/SettingsDialog.tsx";
-import { DATASETS, DATASET_NAMES, DATASET_ROUTES, datasetForPath } from "#data/fields.ts";
+import { DATASET_NAMES, DATASET_ROUTES, datasetForPath } from "#data/fields.ts";
 import { ManifestProvider, useManifest } from "#hooks/useManifest.tsx";
 import { SettingsProvider } from "#hooks/useSettings.tsx";
+import { useI18n } from "#i18n/index.tsx";
 import { resolveVersion } from "#lib/manifest.ts";
 
 export const Route = createRootRoute({
@@ -37,6 +38,7 @@ function RootLayout() {
 }
 
 function RootChrome() {
+  const { t } = useI18n();
   const { manifest, error, retry } = useManifest();
   const { v } = Route.useSearch();
   const pathname = useRouterState({ select: state => state.location.pathname });
@@ -69,7 +71,7 @@ function RootChrome() {
 
   return (
     <>
-      <title>{`${DATASETS[dataset].title} · Minecraft Data`}</title>
+      <title>{t("app.documentTitle", { page: t(`dataset.${dataset}.title`), brand: t("app.brand") })}</title>
       <div className="app">
         <header className="app-header">
           <Link
@@ -84,10 +86,10 @@ function RootChrome() {
               <span />
               <span />
             </span>
-            <span className="brand-name">Minecraft Data</span>
+            <span className="brand-name">{t("app.brand")}</span>
           </Link>
 
-          <nav className="nav" aria-label="Datasets">
+          <nav className="nav" aria-label={t("nav.datasets")}>
             {DATASET_NAMES.map(name => (
               <Link
                 key={name}
@@ -97,7 +99,7 @@ function RootChrome() {
                 search={{ v, q: undefined, prop: undefined, filter: undefined }}
                 preload="intent"
               >
-                {DATASETS[name].title}
+                {t(`dataset.${name}.title`)}
               </Link>
             ))}
             <span className="nav-separator" aria-hidden="true" />
@@ -108,7 +110,7 @@ function RootChrome() {
               rel="noreferrer"
             >
               <GitHubMark />
-              GitHub
+              {t("nav.github")}
             </a>
           </nav>
 
@@ -121,7 +123,7 @@ function RootChrome() {
             ) : (
               <label className="version-picker">
                 <select
-                  aria-label="Minecraft version"
+                  aria-label={t("version.label")}
                   value={activeVersion ?? ""}
                   disabled={!manifest}
                   onChange={event => changeVersion(event.target.value)}
@@ -133,7 +135,7 @@ function RootChrome() {
                       </option>
                     ))
                   ) : (
-                    <option value="">loading</option>
+                    <option value="">{t("version.loading")}</option>
                   )}
                 </select>
               </label>
@@ -142,7 +144,7 @@ function RootChrome() {
             <button
               type="button"
               className="icon-btn nav-toggle"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-label={menuOpen ? t("menu.close") : t("menu.open")}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               onClick={() => setMenuOpen(open => !open)}
@@ -153,7 +155,7 @@ function RootChrome() {
         </header>
 
         {menuOpen ? (
-          <nav id="mobile-nav" className="mobile-nav" aria-label="Datasets">
+          <nav id="mobile-nav" className="mobile-nav" aria-label={t("nav.datasets")}>
             {DATASET_NAMES.map(name => (
               <Link
                 key={name}
@@ -164,7 +166,7 @@ function RootChrome() {
                 preload="intent"
                 onClick={() => setMenuOpen(false)}
               >
-                {DATASETS[name].title}
+                {t(`dataset.${name}.title`)}
               </Link>
             ))}
             <a
@@ -173,7 +175,7 @@ function RootChrome() {
               target="_blank"
               rel="noreferrer"
             >
-              GitHub
+              {t("nav.github")}
             </a>
           </nav>
         ) : null}
@@ -181,7 +183,7 @@ function RootChrome() {
         <main className="app-main">
           {error ? (
             <section className="page page-state">
-              <h1 className="page-title">Data unavailable</h1>
+              <h1 className="page-title">{t("error.dataUnavailable")}</h1>
               <p className="page-subtitle">{error}</p>
               <button
                 type="button"
@@ -191,7 +193,7 @@ function RootChrome() {
                   void router.invalidate();
                 }}
               >
-                Retry
+                {t("common.retry")}
               </button>
             </section>
           ) : (
@@ -212,36 +214,41 @@ function GitHubMark() {
 }
 
 function RootError({ error }: ErrorComponentProps) {
+  const { t } = useI18n();
   return (
     <section className="page page-state">
-      <h1 className="page-title">Something went wrong</h1>
-      <p className="page-subtitle">
-        {error instanceof Error ? error.message : "This page could not be displayed. Clear the search and try again."}
-      </p>
+      <h1 className="page-title">{t("error.somethingWrong")}</h1>
+      <p className="page-subtitle">{error instanceof Error ? error.message : t("error.pageFallback")}</p>
       <button type="button" className="button" onClick={() => window.location.assign("/blocks")}>
-        Clear search and reload
+        {t("error.clearReload")}
       </button>
     </section>
   );
 }
 
 function NotFound() {
+  const { t, rich } = useI18n();
   return (
     <section className="page page-state">
-      <h1 className="page-title">Page not found</h1>
+      <h1 className="page-title">{t("notFound.title")}</h1>
       <p className="page-subtitle">
-        <Link to="/blocks" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
-          Browse blocks
-        </Link>{" "}
-        or{" "}
-        <Link to="/items" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
-          browse items
-        </Link>
-        , or{" "}
-        <Link to="/entities" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
-          browse entities
-        </Link>
-        .
+        {rich("notFound.body", {
+          blocks: (
+            <Link to="/blocks" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
+              {t("dataset.blocks.browse")}
+            </Link>
+          ),
+          items: (
+            <Link to="/items" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
+              {t("dataset.items.browse")}
+            </Link>
+          ),
+          entities: (
+            <Link to="/entities" search={{ v: undefined, q: undefined, prop: undefined, filter: undefined }}>
+              {t("dataset.entities.browse")}
+            </Link>
+          ),
+        })}
       </p>
     </section>
   );

@@ -1,3 +1,7 @@
+import { t } from "#i18n/core.ts";
+
+import { propertyValueLabel } from "./value-labels.ts";
+
 interface ValueBadge {
   className: "cell-bool" | "cell-rarity";
   dataValue: string;
@@ -9,14 +13,24 @@ interface ValueBadge {
 /** The badge a value is rendered as, or null when it is plain text. */
 export function valueBadge(value: unknown, fieldKey: string): ValueBadge | null {
   if (typeof value === "boolean") {
-    return { className: "cell-bool", dataValue: String(value), label: value ? "Yes" : "No", fill: String(value) };
+    return {
+      className: "cell-bool",
+      dataValue: String(value),
+      label: value ? t("common.yes") : t("common.no"),
+      fill: String(value),
+    };
   }
   if (fieldKey === "rarity" && typeof value === "string") {
     const rarity = value.toLowerCase();
-    return { className: "cell-rarity", dataValue: rarity, label: value, fill: `rarity-${rarity}` };
+    return {
+      className: "cell-rarity",
+      dataValue: rarity,
+      label: propertyValueLabel(fieldKey, value) ?? value,
+      fill: `rarity-${rarity}`,
+    };
   }
   if (fieldKey === "sticky" && value === "partial") {
-    return { className: "cell-bool", dataValue: "partial", label: "Partial", fill: "partial" };
+    return { className: "cell-bool", dataValue: "partial", label: t("value.sticky.partial"), fill: "partial" };
   }
   return null;
 }

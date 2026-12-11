@@ -7,8 +7,10 @@ import { DatasetMenu } from "#components/DatasetMenu.tsx";
 import { DataTable } from "#components/DataTable.tsx";
 import { QueryPreview } from "#components/QueryPreview.tsx";
 import { SearchBar, type SearchBarHandle } from "#components/SearchBar.tsx";
-import { DATASETS, type DatasetName } from "#data/fields.ts";
+import type { DatasetName } from "#data/fields.ts";
 import { useSettings } from "#hooks/useSettings.tsx";
+import { localizeDataset } from "#i18n/fields.ts";
+import { useI18n } from "#i18n/index.tsx";
 import { filterSelectedValues } from "#lib/conditional.ts";
 import type { Dataset, Row } from "#lib/data-types.ts";
 import { memberFilterFor, resolveRows } from "#lib/dataset-rows.ts";
@@ -77,7 +79,7 @@ export function DatasetPage({
 }
 
 function DatasetView({
-  dataset,
+  dataset: sourceDataset,
   name,
   query: queryFromUrl,
   columns: columnsFromUrl,
@@ -95,7 +97,8 @@ function DatasetView({
   onColumnsChange: (columns: string | undefined) => void;
   onFiltersChange: (filters: string | undefined) => void;
 }) {
-  const meta = DATASETS[name];
+  const { locale, t } = useI18n();
+  const dataset = useMemo(() => localizeDataset(sourceDataset, locale), [sourceDataset, locale]);
   const { settings } = useSettings();
   const [query, setQuery] = useState(queryFromUrl);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -400,12 +403,15 @@ function DatasetView({
     <section className="page">
       <header className="page-head">
         <div>
-          <h1 className="page-title">Minecraft {meta.title}</h1>
+          <h1 className="page-title">{t("page.heading", { dataset: t(`dataset.${name}.title`) })}</h1>
           <div className="page-facts">
             <span>
-              {dataset.rows.length} {dataset.name}
+              {t("page.fact.rows", {
+                count: dataset.rows.length,
+                entry: t(`dataset.${name}.entry`, { count: dataset.rows.length }),
+              })}
             </span>
-            <span>{dataset.fields.length} properties</span>
+            <span>{t("page.fact.properties", { count: dataset.fields.length })}</span>
             <span>{dataset.version}</span>
           </div>
         </div>
@@ -459,7 +465,7 @@ function DatasetView({
                       <button
                         type="button"
                         className="filter-chip-remove"
-                        aria-label={`Remove ${field?.label ?? key} filter`}
+                        aria-label={t("filter.remove", { field: field?.label ?? key })}
                         onClick={() => changeFilter(key, undefined)}
                       >
                         <X size={11} />
@@ -469,7 +475,7 @@ function DatasetView({
                 })}
               </div>
               <button type="button" className="text-button filter-clear" onClick={clearFilters}>
-                Clear filters
+                {t("filter.clear")}
               </button>
             </div>
           )

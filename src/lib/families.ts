@@ -1,6 +1,6 @@
-import type { Dataset, FamilyMember, Row } from "./data-types.ts";
+import { getCollator } from "#i18n/core.ts";
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+import type { Dataset, FamilyMember, Row } from "./data-types.ts";
 
 // Wood variants keep the game's material order instead of alphabetical order.
 const WOOD_ORDER = [
@@ -285,7 +285,7 @@ export function rebuildFamilyRow(template: Row, members: Row[]): Row {
 function compareFamilyMembers(left: Row, right: Row): number {
   const leftName = String(left.name);
   const rightName = String(right.name);
-  return woodRank(leftName) - woodRank(rightName) || collator.compare(leftName, rightName);
+  return woodRank(leftName) - woodRank(rightName) || getCollator().compare(leftName, rightName);
 }
 
 // Stairs, slabs, doors and trapdoors keep each material together in a single family row.
@@ -298,7 +298,7 @@ function compareMaterialMembers(left: Row, right: Row): number {
     leftRank - rightRank ||
     (leftRank === 0 ? woodRank(leftName) - woodRank(rightName) : 0) ||
     (leftRank === 1 ? compareCopperMembers(left, right) : 0) ||
-    collator.compare(leftName, rightName)
+    getCollator().compare(leftName, rightName)
   );
 }
 
@@ -344,7 +344,7 @@ function compareCopperMembers(left: Row, right: Row): number {
   return (
     copperRank(leftName) - copperRank(rightName) ||
     Number(leftName.toLowerCase().startsWith("waxed ")) - Number(rightName.toLowerCase().startsWith("waxed ")) ||
-    collator.compare(leftName, rightName)
+    getCollator().compare(leftName, rightName)
   );
 }
 
@@ -360,7 +360,7 @@ function compareCoralMembers(left: Row, right: Row): number {
     Number(leftName.toLowerCase().startsWith("dead ")) - Number(rightName.toLowerCase().startsWith("dead ")) ||
     Number(leftName.toLowerCase().includes(" wall ")) - Number(rightName.toLowerCase().includes(" wall ")) ||
     coralRank(leftName) - coralRank(rightName) ||
-    collator.compare(leftName, rightName)
+    getCollator().compare(leftName, rightName)
   );
 }
 

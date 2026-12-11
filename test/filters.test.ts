@@ -61,6 +61,24 @@ test("facets are cached per dataset", () => {
   expect(getFacet(dataset, fields[1]!)).toBe(facet);
 });
 
+test("large numeric facet labels keep the raw digits", () => {
+  const field: FieldInfo = { key: "xpDrop", label: "XP drop", group: "Drops", kind: "number", nullable: false };
+  const facet = buildFacet([{ id: "blaze", xpDrop: 12000 }], field);
+  expect(facet.values.map(value => value.label)).toEqual(["12000"]);
+});
+
+test("facet labels use translation keys for enum-like values", () => {
+  const field: FieldInfo = { key: "rarity", label: "Rarity", group: "Basics", kind: "string", nullable: false };
+  const facet = buildFacet(
+    [
+      { id: "a", rarity: "rare" },
+      { id: "b", rarity: "common" },
+    ],
+    field,
+  );
+  expect(facet.values.map(value => value.label)).toEqual(["Common", "Rare"]);
+});
+
 test("undefined filter means all values are checked", () => {
   expect(apply({}).length).toBe(3);
 });

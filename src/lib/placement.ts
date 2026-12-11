@@ -1,5 +1,7 @@
 import type { PlacementRelation, PlacementTerm } from "minecraft-data-extractor";
 
+import { t } from "#i18n/core.ts";
+
 type PlacementPredicateKind = "face" | "tag" | "block" | "fluidTag" | "comparison" | "word";
 
 interface PlacementTermView {
@@ -170,7 +172,12 @@ export function placementLines(value: unknown): PlacementLine[] {
   if (!Array.isArray(value)) return [];
   return (value as PlacementTerm[][]).map(terms => {
     const views = terms.map(termView);
-    const text = views.map(termText).join(" or ");
+    const text = views
+      .map(
+        view =>
+          `${view.negated ? `${t("placement.not")} ` : ""}${view.relation ? `${view.relation} ` : ""}${view.label}`,
+      )
+      .join(` ${t("placement.or")} `);
     const pills = views.filter(view => view.relation).length;
     const words = views.filter(view => view.negated).length;
     return {

@@ -1,6 +1,6 @@
-import type { FamilyMember, Row } from "./data-types.ts";
+import { getCollator } from "#i18n/core.ts";
 
-const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+import type { FamilyMember, Row } from "./data-types.ts";
 
 /** Maps every block tag to the blocks that carry it. */
 export function indexBlockTags(rows: readonly Row[]): Map<string, FamilyMember[]> {
@@ -16,6 +16,6 @@ export function indexBlockTags(rows: readonly Row[]): Map<string, FamilyMember[]
     }
   }
 
-  for (const members of tags.values()) members.sort((left, right) => collator.compare(left.name, right.name));
+  for (const members of tags.values()) members.sort((left, right) => getCollator().compare(left.name, right.name));
   return tags;
 }

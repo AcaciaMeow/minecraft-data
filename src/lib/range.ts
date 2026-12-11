@@ -1,3 +1,5 @@
+import { formatNumber } from "#i18n/core.ts";
+
 import type { QueryOp } from "./query/types.ts";
 
 /** One inclusive `[min, max]` interval. */
@@ -15,8 +17,6 @@ type RangeMember = number | NumericRange;
  * a bare `[a, b]` is two exact values.
  */
 type RangeSet = readonly RangeMember[];
-
-export const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 
 /** A single inclusive interval, not a numeric set. */
 export function isRangeTuple(value: unknown): value is NumericRange {
@@ -63,9 +63,7 @@ export function rangeLabel(value: unknown): string {
   const ranges = rangeOutcomes(value);
   if (!ranges) return "";
   return ranges
-    .map(([min, max]) =>
-      min === max ? numberFormat.format(min) : `${numberFormat.format(min)}–${numberFormat.format(max)}`,
-    )
+    .map(([min, max]) => (min === max ? formatNumber(min) : `${formatNumber(min)}–${formatNumber(max)}`))
     .join(", ");
 }
 

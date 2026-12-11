@@ -1,3 +1,5 @@
+import { t } from "#i18n/core.ts";
+
 import { operatorsForKind } from "./operators.ts";
 import { canonicalSupportTerm, isSupportTerm, normalizeId } from "./support.ts";
 import {
@@ -57,7 +59,7 @@ export function parseQuery(
     return {
       ast: null,
       error: {
-        message: `Query is too long (maximum ${MAX_QUERY_LENGTH.toLocaleString()} characters)`,
+        message: t("query.error.tooLong", { max: MAX_QUERY_LENGTH }),
         start: 0,
         end: input.length,
       },
@@ -85,7 +87,7 @@ export function parseQuery(
     return {
       ast: null,
       error: {
-        message: "Could not parse this query. Try simplifying it.",
+        message: t("query.error.couldNotParse"),
         start: 0,
         end: input.length,
       },
@@ -110,7 +112,7 @@ class Parser {
     const node = this.parseOr();
     const next = this.peek();
     if (next) {
-      throw new ParseFailure(`Unexpected ${describeToken(next)}`, next);
+      throw new ParseFailure(t("query.error.unexpected", { token: describeToken(next) }), next);
     }
     return node;
   }
@@ -138,7 +140,7 @@ class Parser {
 
   private parseUnary(): QueryNode {
     const token = this.peek();
-    if (!token) throw new ParseFailure("Expected a condition", this.lastToken());
+    if (!token) throw new ParseFailure(t("query.error.expectedCondition"), this.lastToken());
 
     if (isKeywordToken(token, "NOT")) {
       this.consume();
@@ -151,7 +153,7 @@ class Parser {
       const node = this.parseOr();
       const close = this.peek();
       if (!close || close.type !== "rparen") {
-        throw new ParseFailure("Expected ')'", close ?? this.lastToken());
+        throw new ParseFailure(t("query.error.expectedCloseParen"), close ?? this.lastToken());
       }
       this.consume();
       return node;
@@ -162,7 +164,7 @@ class Parser {
 
   private parseAtom(): QueryNode {
     const token = this.peek();
-    if (!token) throw new ParseFailure("Expected a condition", this.lastToken());
+    if (!token) throw new ParseFailure(t("query.error.expectedCondition"), this.lastToken());
 
     if (token.type === "ident" && isSupportTerm(token.value)) {
       return this.parseSupport(token);
@@ -186,23 +188,19 @@ class Parser {
             end: token.end,
           };
         }
-        throw new ParseFailure(
-          `Property '${token.value}' needs an operator; quote it to search text instead`,
-          token,
-          field.key,
-        );
+        throw new ParseFailure(t("query.error.needsOperator", { property: token.value }), token, field.key);
       }
     }
 
     // A logical keyword where an expression is expected (e.g. "foo AND AND bar") is not free text.
     if (token.type === "ident" && isKeywordWord(token.value)) {
-      throw new ParseFailure(`Unexpected ${describeToken(token)}`, token);
+      throw new ParseFailure(t("query.error.unexpected", { token: describeToken(token) }), token);
     }
 
     if (token.type === "ident" || token.type === "string" || token.type === "number") {
       this.consume();
       if (token.type === "string" && token.unterminated) {
-        throw new ParseFailure("Unterminated string", token);
+        throw new ParseFailure(t("query.error.unterminatedString"), token);
       }
       return {
         type: "text",
@@ -212,21 +210,21 @@ class Parser {
       };
     }
 
-    throw new ParseFailure(`Expected a property or text, found ${describeToken(token)}`, token);
+    throw new ParseFailure(t("query.error.expectedPropertyOrText", { token: describeToken(token) }), token);
   }
 
   private parseSupport(termToken: Token): QueryNode {
     const target = this.peek(1);
     const keyword = target?.type === "ident" && isKeywordWord(target.value);
     if (!target || keyword || (target.type !== "ident" && target.type !== "string")) {
-      throw new ParseFailure(`Expected a block id after ${termToken.value}`, target ?? termToken);
+      throw new ParseFailure(t("query.error.expectedBlockId", { term: termToken.value }), target ?? termToken);
     }
     if (target.type === "string" && target.unterminated) {
-      throw new ParseFailure("Unterminated string", target);
+      throw new ParseFailure(t("query.error.unterminatedString"), target);
     }
     const block = normalizeId(target.value);
     if (this.options?.hasBlock && !this.options.hasBlock(block)) {
-      throw new ParseFailure(`Unknown block '${target.value}'`, target);
+      throw new ParseFailure(t("query.error.unknownBlock", { block: target.value }), target);
     }
     this.consume();
     this.consume();
@@ -247,7 +245,7 @@ class Parser {
       this.consume();
       const open = this.peek();
       if (!open || open.type !== "lbracket") {
-        throw new ParseFailure("Expected '[' after IN", open ?? this.lastToken());
+        throw new ParseFailure(t("query.error.expectedOpenBracketAfterIn"), open ?? this.lastToken());
       }
       this.consume();
 
@@ -268,7 +266,7 @@ class Parser {
 
       const close = this.peek();
       if (!close || close.type !== "rbracket") {
-        throw new ParseFailure("Expected ']'", close ?? this.lastToken());
+        throw new ParseFailure(t("query.error.expectedCloseBracket"), close ?? this.lastToken());
       }
       this.consume();
 
@@ -284,7 +282,7 @@ class Parser {
 
     const operator = this.peek();
     if (!operator || operator.type !== "op") {
-      throw new ParseFailure("Expected an operator", operator ?? this.lastToken());
+      throw new ParseFailure(t("query.error.expectedOperator"), operator ?? this.lastToken());
     }
     this.consume();
     const op = operator.value as QueryOp;
@@ -303,7 +301,7 @@ class Parser {
 
   private parseValue(): QueryValue {
     const token = this.peek();
-    if (!token) throw new ParseFailure("Expected a value", this.lastToken());
+    if (!token) throw new ParseFailure(t("query.error.expectedValue"), this.lastToken());
 
     if (token.type === "number") {
       this.consume();
@@ -312,7 +310,7 @@ class Parser {
 
     if (token.type === "string") {
       this.consume();
-      if (token.unterminated) throw new ParseFailure("Unterminated string", token);
+      if (token.unterminated) throw new ParseFailure(t("query.error.unterminatedString"), token);
       return token.value;
     }
 
@@ -322,13 +320,13 @@ class Parser {
       return literal === undefined ? token.value : literal;
     }
 
-    throw new ParseFailure(`Expected a value, found ${describeToken(token)}`, token);
+    throw new ParseFailure(t("query.error.expectedValueFound", { token: describeToken(token) }), token);
   }
 
   private validateValue(field: QueryField, op: QueryOp, value: QueryValue): void {
     if (value === null) {
       if (op !== "=" && op !== "!=") {
-        throw new ParseFailure(`Only '=' and '!=' can compare with null`, this.previousToken(), field.key);
+        throw new ParseFailure(t("query.error.nullComparison"), this.previousToken(), field.key);
       }
       return;
     }
@@ -336,9 +334,9 @@ class Parser {
     const allowed = operatorsForKind(field.kind);
 
     if (!allowed.includes(op)) {
-      const label = op === "~" || op === "!~" ? "text matching" : "comparison";
+      const usage = op === "~" || op === "!~" ? t("query.error.usage.textMatching") : t("query.error.usage.comparison");
       throw new ParseFailure(
-        `'${op}' is not supported for ${field.key} (${field.kind}); use ${label}`,
+        t("query.error.notSupported", { op, field: field.key, kind: field.kind, usage }),
         this.tokenBeforeValue(),
         field.key,
       );
@@ -346,22 +344,33 @@ class Parser {
 
     if (typeof value === "number" && field.kind !== "number" && field.kind !== "mixed" && field.kind !== "object") {
       throw new ParseFailure(
-        `Expected a ${field.kind === "boolean" ? "boolean" : "string"} for ${field.key}`,
+        t("query.error.expectedKind", {
+          kind: field.kind === "boolean" ? "boolean" : "string",
+          field: field.key,
+        }),
         this.tokenBeforeValue(),
         field.key,
       );
     }
 
     if (typeof value === "boolean" && field.kind !== "boolean" && field.kind !== "mixed" && field.kind !== "object") {
-      throw new ParseFailure(`Expected a ${field.kind} for ${field.key}`, this.tokenBeforeValue(), field.key);
+      throw new ParseFailure(
+        t("query.error.expectedKind", { kind: field.kind, field: field.key }),
+        this.tokenBeforeValue(),
+        field.key,
+      );
     }
 
     if (typeof value === "string" && field.kind === "number") {
-      throw new ParseFailure(`Expected a number for ${field.key}`, this.tokenBeforeValue(), field.key);
+      throw new ParseFailure(t("query.error.expectedNumber", { field: field.key }), this.tokenBeforeValue(), field.key);
     }
 
     if (field.kind === "boolean" && typeof value !== "boolean") {
-      throw new ParseFailure(`Expected true or false for ${field.key}`, this.tokenBeforeValue(), field.key);
+      throw new ParseFailure(
+        t("query.error.expectedBoolean", { field: field.key }),
+        this.tokenBeforeValue(),
+        field.key,
+      );
     }
 
     if (
@@ -370,7 +379,11 @@ class Parser {
       this.options?.valueExists &&
       !this.options.valueExists(field, value)
     ) {
-      throw new ParseFailure(`Unknown value '${value}' for ${field.key}`, this.tokenBeforeValue(), field.key);
+      throw new ParseFailure(
+        t("query.error.unknownValue", { value: String(value), field: field.key }),
+        this.tokenBeforeValue(),
+        field.key,
+      );
     }
   }
 
@@ -378,7 +391,7 @@ class Parser {
     const normalized = normalizeFieldName(token.value);
     const field = this.fields.get(normalized);
     if (!field) {
-      throw new ParseFailure(`Unknown property '${token.value}'`, token, token.value);
+      throw new ParseFailure(t("query.error.unknownProperty", { property: token.value }), token, token.value);
     }
     return field;
   }
@@ -389,7 +402,7 @@ class Parser {
 
   private consume(): Token {
     const token = this.tokens[this.index];
-    if (!token) throw new ParseFailure("Unexpected end of query", this.lastToken());
+    if (!token) throw new ParseFailure(t("query.error.unexpectedEnd"), this.lastToken());
     this.index++;
     return token;
   }
@@ -408,6 +421,6 @@ class Parser {
 }
 
 function describeToken(token: Token): string {
-  const value = token.value || "end of query";
+  const value = token.value || t("query.error.endOfQuery");
   return `'${value}'`;
 }

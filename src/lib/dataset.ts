@@ -1,4 +1,5 @@
 import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "#data/fields.ts";
+import { t } from "#i18n/core.ts";
 
 import type { Dataset, FieldInfo, Row } from "./data-types.ts";
 import type { ValueKind } from "./query/types.ts";
@@ -71,7 +72,7 @@ export function loadManifest(): Promise<Manifest> {
   if (!manifestCache.promise) {
     manifestCache.promise = fetch(dataUrl("manifest.json"))
       .then(async response => {
-        if (!response.ok) throw new Error(`Could not load data manifest (${response.status})`);
+        if (!response.ok) throw new Error(t("error.manifestLoad", { status: response.status }));
         return (await response.json()) as Manifest;
       })
       .catch(error => {
@@ -107,10 +108,10 @@ export function loadDataset(version: string, name: DatasetName, path: string): P
 
 async function fetchDataset(version: string, name: DatasetName, path: string): Promise<Dataset> {
   const response = await fetch(dataUrl(path));
-  if (!response.ok) throw new Error(`Could not load ${name} for ${version} (${response.status})`);
+  if (!response.ok) throw new Error(t("error.datasetLoad", { dataset: name, version, status: response.status }));
   const file = (await response.json()) as DatasetFile;
   if (!Array.isArray(file.fields) || !Array.isArray(file.rows)) {
-    throw new Error(`The ${name} file for ${version} is not a dataset`);
+    throw new Error(t("error.datasetShape", { dataset: name, version }));
   }
 
   const fields = file.fields.map(field => toFieldInfo(name, field)).sort(compareFieldOrder);

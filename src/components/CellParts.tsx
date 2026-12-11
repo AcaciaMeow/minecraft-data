@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 
+import { formatNumber } from "#i18n/core.ts";
+import { useI18n } from "#i18n/index.tsx";
 import { valueBadge } from "#lib/cell-fill.ts";
 import { lookupMapColor } from "#lib/map-colors.ts";
 import { displayValue } from "#lib/query/evaluate.ts";
-import { isRangeValue, numberFormat, rangeLabel } from "#lib/range.ts";
+import { isRangeValue, rangeLabel } from "#lib/range.ts";
 
 import { PlacementConditions } from "./PlacementConditions.tsx";
 
@@ -42,6 +44,7 @@ export function ConditionalValueView({
   range?: boolean;
   mapColors: MapColors;
 }) {
+  useI18n();
   if (value === null || value === undefined) return <span className="cell-missing">—</span>;
   if (isRangeValue(range, value)) return <span className="cell-range">{rangeLabel(value)}</span>;
   const badge = valueBadge(value, fieldKey);
@@ -52,12 +55,12 @@ export function ConditionalValueView({
       </span>
     );
   }
-  if (typeof value === "number") return numberFormat.format(value);
+  if (typeof value === "number") return formatNumber(value);
   if (Array.isArray(value)) {
     if (fieldKey === "placementConditions") return <PlacementConditions value={value} />;
     if (value.length === 0) return <span className="cell-missing">—</span>;
-    const numeric = value.every(item => typeof item === "number");
-    const items = value.map(item => (numeric ? numberFormat.format(item as number) : displayValue(item)));
+    const numeric = value.every((item): item is number => typeof item === "number");
+    const items = value.map(item => (numeric ? formatNumber(item) : displayValue(item)));
     return <ArrayCells items={items} numeric={numeric} />;
   }
   if (fieldKey === "mapColor" && typeof value === "string") return <MapColor value={value} mapColors={mapColors} />;

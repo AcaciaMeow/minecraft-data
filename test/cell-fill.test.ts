@@ -18,6 +18,12 @@ test("partial states render as a warning badge", () => {
   });
 });
 
+test("rarity values use their translation keys", () => {
+  expect(valueBadge("rare", "rarity")?.label).toBe("Rare");
+  expect(valueBadge("uncommon", "rarity")?.label).toBe("Uncommon");
+  expect(valueBadge("unknown-tier", "rarity")?.label).toBe("unknown-tier");
+});
+
 test("plain values have no badge and no fill", () => {
   expect(valueBadge("partial", "soundType")).toBeNull();
   expect(valueBadge("rare", "soundType")).toBeNull();

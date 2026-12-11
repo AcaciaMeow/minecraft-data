@@ -5,6 +5,7 @@ import { Tooltip } from "@ark-ui/react/tooltip";
 import { Check, Columns3, RotateCcw, Sparkles, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useI18n } from "#i18n/index.tsx";
 import type { FieldInfo } from "#lib/data-types.ts";
 import { groupFields } from "#lib/fields.ts";
 import { createFuse } from "#lib/fuzzy.ts";
@@ -20,6 +21,7 @@ interface ColumnPickerProps {
 }
 
 export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, onAuto, onReset }: ColumnPickerProps) {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const searchId = "column-picker-search";
   const groups = useMemo(() => groupFields(fields), [fields]);
@@ -58,7 +60,7 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
     >
       <Popover.Trigger className="button columns-button">
         <Columns3 size={15} />
-        <span>Properties</span>
+        <span>{t("columns.button")}</span>
         <span className="button-badge">
           {visibleCount}/{fields.length}
         </span>
@@ -68,12 +70,10 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
           <Popover.Content className="popover column-panel">
             <div className="popover-heading">
               <div>
-                <Popover.Title className="popover-title">Properties</Popover.Title>
-                <Popover.Description className="popover-description">
-                  Choose which properties appear in the table.
-                </Popover.Description>
+                <Popover.Title className="popover-title">{t("columns.title")}</Popover.Title>
+                <Popover.Description className="popover-description">{t("columns.description")}</Popover.Description>
               </div>
-              <Popover.CloseTrigger className="icon-btn" aria-label="Close properties">
+              <Popover.CloseTrigger className="icon-btn" aria-label={t("columns.close")}>
                 <X size={15} />
               </Popover.CloseTrigger>
             </div>
@@ -84,8 +84,8 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
               type="search"
               value={search}
               onChange={event => setSearch(event.target.value)}
-              placeholder="Find a property…"
-              aria-label="Find a property"
+              placeholder={t("columns.searchPlaceholder")}
+              aria-label={t("columns.searchLabel")}
             />
 
             <div className="column-groups">
@@ -141,7 +141,7 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
                               </Tooltip.Root>
                             )}
                           </span>
-                          <span className="checkbox-count">{field.unit ?? field.kind}</span>
+                          <span className="checkbox-count">{field.unit ?? t(`kind.${field.kind}`)}</span>
                         </Checkbox.Label>
                       </Checkbox.Root>
                     ))}
@@ -152,24 +152,24 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
 
             <div className="popover-footer column-footer">
               <button type="button" className="text-button" onClick={onShowAll}>
-                Show all
+                {t("columns.showAll")}
               </button>
               <button type="button" className="text-button" onClick={hideAll}>
-                Hide all
+                {t("columns.hideAll")}
               </button>
               <button type="button" className="text-button" onClick={onReset}>
                 <RotateCcw size={12} />
-                Defaults
+                {t("columns.defaults")}
               </button>
               <button
                 type="button"
                 className="text-button column-auto"
                 aria-pressed={auto}
                 onClick={onAuto}
-                title="Show the name plus the columns your query mentions"
+                title={t("columns.autoTitle")}
               >
                 <Sparkles size={12} />
-                Auto
+                {t("columns.auto")}
               </button>
             </div>
           </Popover.Content>

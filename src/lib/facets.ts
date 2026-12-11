@@ -1,11 +1,12 @@
+import { getCollator, t } from "#i18n/core.ts";
+
 import type { Dataset, Facet, FacetValue, FieldInfo, Row } from "./data-types.ts";
 import { placementTermLabels } from "./placement.ts";
 import { displayValue } from "./query/evaluate.ts";
 import { isRangeSet, rangeKey, rangeLabel, rangeOutcomes, type NumericRanges } from "./range.ts";
+import { propertyValueLabel } from "./value-labels.ts";
 
 export const BLANK_KEY = "\u0000blank";
-
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export function facetKey(value: unknown, range = false): string {
   if (value === null || value === undefined) return BLANK_KEY;
@@ -53,11 +54,11 @@ export function hasSelectedFacet(
   return !selected || facetLeaves(value, range, fieldKey).some(item => selected.has(facetKey(item, range)));
 }
 
-function facetLabel(value: unknown): string {
-  if (value === null || value === undefined) return "(Blanks)";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+function facetLabel(value: unknown, fieldKey: string): string {
+  if (value === null || value === undefined) return t("facet.blank");
+  if (typeof value === "boolean") return value ? t("common.yes") : t("common.no");
   if (typeof value === "number") return String(value);
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return propertyValueLabel(fieldKey, value) ?? value;
   return displayValue(value);
 }
 
@@ -87,7 +88,7 @@ export function buildFacet(rows: Row[], field: FieldInfo): Facet {
   const values: FacetValue[] = [...counts.entries()].map(([key, entry]) => ({
     key,
     value: entry.value,
-    label: entry.ranges ? rangeLabel(entry.ranges) : facetLabel(entry.value),
+    label: entry.ranges ? rangeLabel(entry.ranges) : facetLabel(entry.value, field.key),
     ...(entry.ranges ? { ranges: entry.ranges } : {}),
     count: entry.count,
   }));
@@ -99,7 +100,7 @@ export function buildFacet(rows: Row[], field: FieldInfo): Facet {
     const right = b.ranges ? b.ranges[0]?.[0] : b.value;
     if (typeof left === "number" && typeof right === "number") return left - right;
     if (typeof left === "boolean" && typeof right === "boolean") return Number(left) - Number(right);
-    return collator.compare(a.label, b.label);
+    return getCollator().compare(a.label, b.label);
   });
 
   return { values };

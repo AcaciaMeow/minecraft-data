@@ -1,0 +1,31 @@
+import type { DatasetName } from "#data/fields.ts";
+
+export type Params = Record<string, string | number | undefined>;
+
+/** A plain string, or its plural forms keyed by `Intl.PluralRules` category. */
+export type Message = string | ({ other: string } & Partial<Record<string, string>>);
+
+export type Catalog = Record<string, Message>;
+
+export interface FieldOverride {
+  label?: string;
+  description?: string;
+}
+
+/** One piece of a rich message: plain copy or an inline code span. */
+export type RichToken = string | { code: string };
+export type RichMessage = readonly RichToken[];
+
+/** One language file: flat interface messages plus field metadata overrides. */
+export interface LocaleDefinition {
+  /** BCP 47 tag, also used for `Intl` formatting. */
+  locale: string;
+  /** Name shown in the language picker. */
+  name: string;
+  messages: Catalog;
+  /** Messages with inline code, kept as tokens instead of markup strings. */
+  rich?: Record<string, RichMessage>;
+  /** English group name to its translation. */
+  fieldGroups: Record<string, string>;
+  fields?: Partial<Record<DatasetName, Record<string, FieldOverride>>>;
+}

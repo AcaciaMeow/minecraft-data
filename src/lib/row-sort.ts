@@ -1,8 +1,9 @@
+import { getCollator } from "#i18n/core.ts";
+
 import type { FieldInfo, Row } from "./data-types.ts";
 import { displayValue } from "./query/evaluate.ts";
 import { rangeOutcomes } from "./range.ts";
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const sortTextCache = new WeakMap<object, string>();
 
 export function compareRows(rowA: { original: Row }, rowB: { original: Row }, columnId: string): number {
@@ -19,7 +20,8 @@ export function compareRows(rowA: { original: Row }, rowB: { original: Row }, co
   }
 
   return (
-    collator.compare(String(left), String(right)) || compareIds(rowIdentity(rowA.original), rowIdentity(rowB.original))
+    getCollator().compare(String(left), String(right)) ||
+    compareIds(rowIdentity(rowA.original), rowIdentity(rowB.original))
   );
 }
 
