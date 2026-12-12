@@ -115,7 +115,9 @@ function RootChrome() {
           </nav>
 
           <div className="header-meta">
-            {manifest && manifest.versions.length <= 1 ? (
+            {!manifest ? (
+              <span className="skeleton skeleton-version" aria-hidden="true" />
+            ) : manifest.versions.length <= 1 ? (
               <span className="version-badge">
                 <span className="version-dot" aria-hidden />
                 {activeVersion}
@@ -125,18 +127,13 @@ function RootChrome() {
                 <select
                   aria-label={t("version.label")}
                   value={activeVersion ?? ""}
-                  disabled={!manifest}
                   onChange={event => changeVersion(event.target.value)}
                 >
-                  {manifest ? (
-                    manifest.versions.map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.id}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">{t("version.loading")}</option>
-                  )}
+                  {manifest.versions.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.id}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}

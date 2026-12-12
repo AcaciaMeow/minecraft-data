@@ -62,7 +62,10 @@ export function ColumnPicker({ fields, visibility, auto, onChange, onShowAll, on
         <Columns3 size={15} />
         <span>{t("columns.button")}</span>
         <span className="button-badge">
-          {visibleCount}/{fields.length}
+          <span className="button-badge-count" style={{ minWidth: `${String(fields.length).length}ch` }}>
+            {visibleCount}
+          </span>
+          /{fields.length}
         </span>
       </Popover.Trigger>
       <Portal>

@@ -37,6 +37,7 @@ export function DatasetSkeleton({ title, version }: { title: string; version: st
           <button type="button" className="button columns-button" disabled>
             <Columns3 size={15} />
             <span>{t("columns.button")}</span>
+            <span className="skeleton skeleton-text skeleton-badge" />
           </button>
           <button type="button" className="button menu-button" disabled aria-label={t("menu.more")}>
             <EllipsisVertical size={16} />

@@ -13,7 +13,6 @@ export default {
     "menu.close": "Close menu",
 
     "version.label": "Minecraft version",
-    "version.loading": "loading",
 
     "dataset.blocks.title": "Blocks",
     "dataset.items.title": "Items",

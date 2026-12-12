@@ -100,6 +100,15 @@
   width: 68%;
 }
 
+.skeleton-badge {
+  width: 30px;
+}
+
+.skeleton-version {
+  width: 148px;
+  height: 28px;
+}
+
 .skeleton-facts-count {
   width: 84px;
 }
