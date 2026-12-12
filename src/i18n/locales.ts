@@ -15,7 +15,10 @@ export interface LocaleEntry {
 /** The one type check for the default language; lazy entries are checked by LocaleEntry.load. */
 export const defaultDefinition: LocaleDefinition = en;
 
-export const LOCALES: readonly LocaleEntry[] = [{ locale: defaultDefinition.locale }];
+export const LOCALES: readonly LocaleEntry[] = [
+  { locale: defaultDefinition.locale },
+  { locale: "zh-CN", load: () => import("./langs/zh-CN.ts") },
+];
 
 const STORAGE_KEY = "mcd:locale";
 const loadedDefinitions = new Map<string, LocaleDefinition>([[defaultDefinition.locale, defaultDefinition]]);
