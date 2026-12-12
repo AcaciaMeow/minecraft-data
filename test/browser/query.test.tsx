@@ -233,3 +233,35 @@ test("opening the search suggestions closes the properties menu and keeps the su
   await new Promise(resolve => setTimeout(resolve, 300));
   expect(search.getAttribute("aria-expanded")).toBe("true");
 });
+
+test("a space typed into an empty query settles instead of re-rendering forever", async () => {
+  window.history.replaceState({}, "", "/blocks?v=26.3");
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), window.location.href);
+    if (url.pathname.endsWith("/data/manifest.json")) return json(manifest);
+    if (url.pathname.endsWith("/blocks.json")) return json({ version: "26.3", fields, rows });
+    if (url.pathname.endsWith("/emojis/manifest.json")) return json({ blocks: {}, items: {} });
+    return new Response("not found", { status: 404 });
+  });
+
+  const { router } = await import("../../src/router.tsx");
+  render(
+    <ClientThemeProvider>
+      <RouterProvider router={router} />
+    </ClientThemeProvider>,
+  );
+
+  await router.navigate({ to: "/blocks", search: { v: "26.3", q: undefined, prop: undefined, filter: undefined } });
+  const search = (await screen.findByRole("combobox", { name: /Search blocks/i })) as HTMLInputElement;
+
+  const user = userEvent.setup();
+  await user.click(search);
+  await waitFor(() => expect(search.getAttribute("aria-expanded")).toBe("true"));
+  await user.keyboard("{ArrowDown}");
+
+  // A whitespace-only query must settle; re-setting the last valid query every render crashed the page.
+  await user.keyboard(" ");
+  await waitFor(() => expect(search.value).toBe(" "));
+  await new Promise(resolve => setTimeout(resolve, 300));
+  expect(screen.queryByRole("combobox", { name: /Search blocks/i })).toBe(search);
+});

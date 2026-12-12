@@ -207,9 +207,11 @@ function DatasetView({
   }
 
   // Adjust state during render so the preview keeps the last valid AST while the user types an invalid one.
-  if (deferredQuery !== lastValid.query) {
-    if (!deferredQuery.trim()) setLastValid({ query: "", ast: null });
-    else if (!parsed.error && parsed.ast) setLastValid({ query: deferredQuery, ast: parsed.ast });
+  // Compare the settled query: a whitespace-only query stores "", so the raw query would re-set it forever.
+  const settledQuery = deferredQuery.trim() ? deferredQuery : "";
+  if (settledQuery !== lastValid.query) {
+    if (!settledQuery) setLastValid({ query: "", ast: null });
+    else if (!parsed.error && parsed.ast) setLastValid({ query: settledQuery, ast: parsed.ast });
   }
 
   const activeAst = parsed.error ? lastValid.ast : parsed.ast;
