@@ -16,8 +16,7 @@ import {
 
 import type { MessageKey } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
-import type { Dataset, FieldInfo } from "#lib/data-types.ts";
-import { tokenClass } from "#lib/query/highlight.ts";
+import type { Dataset } from "#lib/data-types.ts";
 import { buildFieldLookup } from "#lib/query/parse.ts";
 import {
   appendSnippetAt,
@@ -28,20 +27,36 @@ import {
 } from "#lib/query/suggest.ts";
 import { MAX_QUERY_LENGTH } from "#lib/query/syntax.ts";
 import { tokenize } from "#lib/query/tokenize.ts";
-import type { QueryError, Token } from "#lib/query/types.ts";
+import type { QueryError } from "#lib/query/types.ts";
 
+import { QueryHighlight } from "./QueryHighlight.tsx";
 import { SearchHelp } from "./SearchHelp.tsx";
 
 const EXAMPLES: Record<Dataset["name"], string[]> = {
   blocks: [
     "destroyTime > 1 AND NOT liquid",
-    "lightEmission > 0",
+    "soundType IN [wood, stone]",
+    'blockTags ~ "mineable"',
+    "requiredToolTier = null",
+    "(lightEmission > 0 OR liquid) AND fullCube",
     "supportsAbove torch",
-    'blockTags = "mineable/axe"',
-    'soundType = "wood"',
   ],
-  items: ["rarity = epic", "food = true", "durability > 100", 'itemTags = "pickaxes"'],
-  entities: ["mobCategory = monster", "maxHealth = 20", "maxHealth > 20", "width > 2", "opensDoors"],
+  items: [
+    "rarity IN [rare, epic]",
+    "food AND foodNutrition >= 8",
+    "durability > 100 AND NOT food",
+    'itemTags ~ "pickaxe"',
+    "durability = null",
+    'creativeTabs = "Building Blocks"',
+  ],
+  entities: [
+    "mobCategory = monster",
+    "maxHealth >= 100 OR baseArmor > 10",
+    "mobCategory IN [monster, creature]",
+    "width > 2 AND height >= 2",
+    "opensDoors",
+    "undead AND NOT fireImmune",
+  ],
 };
 
 export interface SearchBarHandle {
@@ -51,6 +66,8 @@ export interface SearchBarHandle {
 
 interface SearchBarProps {
   dataset: Dataset;
+  /** Unlocalized and ungrouped, so the copied reference is always English. */
+  referenceDataset: Dataset;
   engine: SuggestionEngine;
   query: string;
   error: QueryError | null;
@@ -61,7 +78,7 @@ interface SearchBarProps {
 }
 
 export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function SearchBar(
-  { dataset, engine, query, error, recent, onQueryChange, onRemoveRecent, onFocusChange },
+  { dataset, referenceDataset, engine, query, error, recent, onQueryChange, onRemoveRecent, onFocusChange },
   ref,
 ) {
   const { t, locale } = useI18n();
@@ -283,7 +300,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
         <Combobox.Control className={`search-control${error ? " has-error" : ""}`}>
           <div className="search-editor">
             <div className="search-highlight" ref={highlightRef} aria-hidden>
-              {renderHighlight(query, tokens, error, fields, engine)}
+              <QueryHighlight query={query} tokens={tokens} error={error} fields={fields} engine={engine} />
             </div>
             <Combobox.Input
               ref={inputRef}
@@ -365,7 +382,9 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
             <kbd className="search-shortcut">/</kbd>
           )}
           <SearchHelp
-            fields={dataset.fields}
+            dataset={dataset}
+            referenceDataset={referenceDataset}
+            engine={engine}
             examples={examples}
             onInsert={appendSnippet}
             onExample={value => {
@@ -469,33 +488,4 @@ function Highlight({ text, needle }: { text: string; needle: string }): ReactNod
       {text.slice(index + needle.length)}
     </>
   );
-}
-
-function renderHighlight(
-  query: string,
-  tokens: Token[],
-  error: QueryError | null,
-  fields: Map<string, FieldInfo>,
-  engine: SuggestionEngine,
-): ReactNode {
-  if (!query) return null;
-  const parts: ReactNode[] = [];
-  let previous = 0;
-
-  tokens.forEach((token, index) => {
-    if (token.start > previous) parts.push(query.slice(previous, token.start));
-    const tokenText = query.slice(token.start, token.end);
-    const classes = [tokenClass(token, tokens, index, fields, engine)];
-    if (error && token.start < error.end && token.end > error.start) classes.push("tok-error");
-    if (token.unterminated) classes.push("tok-error");
-    parts.push(
-      <span className={classes.join(" ")} key={`${token.start}-${token.end}`}>
-        {tokenText}
-      </span>,
-    );
-    previous = token.end;
-  });
-
-  if (previous < query.length) parts.push(query.slice(previous));
-  return parts;
 }

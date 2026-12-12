@@ -33,9 +33,9 @@ test("messages pick a plural form from count", () => {
 });
 
 test("rich messages are token arrays, not markup strings", () => {
-  const message = richMessage("help.copy");
+  const message = richMessage("help.copy.values");
   expect(message.some(token => typeof token === "object" && token.code === "~")).toBe(true);
-  expect(message.some(token => typeof token === "string" && token.includes("means contains"))).toBe(true);
+  expect(message.some(token => typeof token === "string" && token.includes("checks containment"))).toBe(true);
   expect(message.every(token => typeof token === "string" || "code" in token)).toBe(true);
 });
 

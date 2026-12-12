@@ -422,6 +422,7 @@ function DatasetView({
           <SearchBar
             ref={searchRef}
             dataset={viewDataset}
+            referenceDataset={sourceDataset}
             engine={engine}
             query={query}
             error={visibleError}
