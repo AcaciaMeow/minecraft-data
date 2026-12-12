@@ -719,6 +719,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
+  gap: var(--family-icon-gap);
   min-width: 0;
   padding: var(--subcell-pad-y) var(--subcell-pad-x);
   overflow: hidden;
@@ -991,6 +992,13 @@
 
 .cell-text {
   color: var(--muted-strong);
+}
+
+.cell-icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--family-icon-gap);
+  min-width: 0;
 }
 
 .grid-empty-cell {

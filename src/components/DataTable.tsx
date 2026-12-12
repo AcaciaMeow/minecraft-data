@@ -41,7 +41,7 @@ import { readTableMetrics } from "#lib/table-metrics.ts";
 import { CellValue } from "./CellValue.tsx";
 import { FamilyVariantCell } from "./FamilyVariantCell.tsx";
 import { FilterPopover } from "./FilterPopover.tsx";
-import { EmojiContext, TagBlocksContext } from "./TagBlocksContext.tsx";
+import { EmojiContext, TagBlocksContext, ValueEmojiContext } from "./TagBlocksContext.tsx";
 
 // Newer Chromium keeps the header inside the scroller and still sticks it to the page, so the
 // split-axis layout needs no sync at all. Other browsers fall back to a compositor scroll
@@ -57,6 +57,7 @@ function resolveHeaderMode(): HeaderMode {
 }
 
 const headerMode = resolveHeaderMode();
+const EMPTY_EMOJI_SETS = { blocks: {}, items: {} };
 
 function fallbackColumnWidths(fields: FieldInfo[]): number[] {
   return fields.map(field =>
@@ -350,45 +351,47 @@ export const DataTable = memo(function DataTable({
 
   return (
     <EmojiContext.Provider value={dataset.emojis}>
-      <TagBlocksContext.Provider value={dataset.tagBlocks}>
-        <div className="table-area">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <div
-              className={`table-grid${settings.stickyNameColumn ? " is-name-sticky" : ""}${headerMode === "single-axis" ? " is-single-axis" : ""}`}
-              role="table"
-              aria-label={t("table.aria", { dataset: t(`dataset.${dataset.name}.title`) })}
-              aria-rowcount={rows.length + 1}
-            >
-              {headerMode === "single-axis" ? (
-                <div className="table-scroll" ref={bodyScrollRef}>
-                  {tableHead}
-                  {tableBody}
-                </div>
-              ) : (
-                <>
-                  {tableHead}
-                  <div className="table-scroll" ref={bodyScrollRef} onScroll={syncHeaderScroll}>
+      <ValueEmojiContext.Provider value={dataset.emojiSets ?? EMPTY_EMOJI_SETS}>
+        <TagBlocksContext.Provider value={dataset.tagBlocks}>
+          <div className="table-area">
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <div
+                className={`table-grid${settings.stickyNameColumn ? " is-name-sticky" : ""}${headerMode === "single-axis" ? " is-single-axis" : ""}`}
+                role="table"
+                aria-label={t("table.aria", { dataset: t(`dataset.${dataset.name}.title`) })}
+                aria-rowcount={rows.length + 1}
+              >
+                {headerMode === "single-axis" ? (
+                  <div className="table-scroll" ref={bodyScrollRef}>
+                    {tableHead}
                     {tableBody}
                   </div>
-                </>
-              )}
+                ) : (
+                  <>
+                    {tableHead}
+                    <div className="table-scroll" ref={bodyScrollRef} onScroll={syncHeaderScroll}>
+                      {tableBody}
+                    </div>
+                  </>
+                )}
+              </div>
+            </DndContext>
+            <div className="table-footer">
+              <span>
+                {t("table.showing", {
+                  shown: rows.length,
+                  total: dataset.rows.length,
+                  entry: grouped
+                    ? t("table.entries", { count: dataset.rows.length })
+                    : t(`dataset.${dataset.name}.entry`, { count: dataset.rows.length }),
+                })}{" "}
+                | {t("table.properties", { count: dataset.fields.length })} ·{" "}
+                {t("table.visible", { count: visibleFields.length })}
+              </span>
             </div>
-          </DndContext>
-          <div className="table-footer">
-            <span>
-              {t("table.showing", {
-                shown: rows.length,
-                total: dataset.rows.length,
-                entry: grouped
-                  ? t("table.entries", { count: dataset.rows.length })
-                  : t(`dataset.${dataset.name}.entry`, { count: dataset.rows.length }),
-              })}{" "}
-              | {t("table.properties", { count: dataset.fields.length })} ·{" "}
-              {t("table.visible", { count: visibleFields.length })}
-            </span>
           </div>
-        </div>
-      </TagBlocksContext.Provider>
+        </TagBlocksContext.Provider>
+      </ValueEmojiContext.Provider>
     </EmojiContext.Provider>
   );
 });

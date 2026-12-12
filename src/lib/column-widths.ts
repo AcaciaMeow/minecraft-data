@@ -7,6 +7,7 @@ import { selectFamilyMembers } from "./family-layout.ts";
 import { placementLines } from "./placement.ts";
 import { rangeLabel, rangeOutcomes } from "./range.ts";
 import type { TableMetrics } from "./table-metrics.ts";
+import { arrayIconSet, valueIcon } from "./value-icons.ts";
 
 const ARRAY_CELL_MAX = 250;
 // Placement terms are single unbreakable chips; the longest tag needs its own width.
@@ -83,7 +84,8 @@ function conditionalValueWidth(
   if (Array.isArray(value) && value.length > 0) {
     const items = arrayItems(value);
     const numeric = value.every(item => typeof item === "number");
-    return numeric ? arrayWidth(items, measure, metrics) : verticalArrayWidth(items, measure, metrics);
+    const icons = numeric || !arrayIconSet(fieldKey) ? 0 : value.length * metrics.blockEmoji;
+    return (numeric ? arrayWidth(items, measure, metrics) : verticalArrayWidth(items, measure, metrics)) + icons;
   }
   // Badged values (booleans, rarity) render with their own padding, which must fit inside
   // the value cell on top of the cell padding.
@@ -91,8 +93,9 @@ function conditionalValueWidth(
   if (badge) {
     return Math.max(metrics.boolMinWidth, measure(badge.label) + metrics.boolPadX * 2) + subcellPadding(metrics);
   }
+  const icon = typeof value === "string" && valueIcon(fieldKey, value) ? metrics.blockEmoji : 0;
   const mapColor = fieldKey === "mapColor" ? metrics.mapDotSize : 0;
-  return measure(valueText(value)) + mapColor + subcellPadding(metrics);
+  return measure(valueText(value)) + icon + mapColor + subcellPadding(metrics);
 }
 
 function conditionalWidth(
@@ -202,7 +205,10 @@ function cellWidth(
     if (value.length === 0) return measure("—") + padding;
     const numeric = value.every(item => typeof item === "number");
     const items = arrayItems(value);
-    if (!numeric) return verticalArrayWidth(items, measure, metrics, field.key === "id");
+    if (!numeric) {
+      const icons = arrayIconSet(field.key) ? value.length * metrics.blockEmoji : 0;
+      return verticalArrayWidth(items, measure, metrics, field.key === "id") + icons;
+    }
     return arrayWidth(items, measure, metrics);
   }
   if (typeof value === "object") return conditionalWidth(value as Record<string, unknown>, field, measure, metrics);
@@ -210,10 +216,11 @@ function cellWidth(
   const text = String(value);
   const rarity =
     field.key === "rarity" ? Math.max(0, metrics.boolMinWidth - (measure(text) + metrics.boolPadX * 2)) : 0;
+  const icon = valueIcon(field.key, text) ? metrics.blockEmoji : 0;
   const mapColor = field.key === "mapColor" ? metrics.mapDotSize : 0;
   const family = field.key === "name" && row.family ? metrics.familyIcon : 0;
   const emoji = field.emoji ? metrics.blockEmoji : 0;
-  return measure(text) + rarity + mapColor + family + emoji + padding + variant;
+  return measure(text) + rarity + icon + mapColor + family + emoji + padding + variant;
 }
 
 // Shared scalar values get a variant-name column only when a filtered family renders member names.

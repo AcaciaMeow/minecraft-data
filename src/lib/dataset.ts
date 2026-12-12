@@ -119,7 +119,12 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
 
   const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).sort(compareFieldOrder);
   const nullable = file.fields.filter(field => field.nullable);
-  const emojis = name === "entities" ? {} : (await loadEmojis())[name];
+  // Entity icons are only needed by hazardImmunities; other datasets name every row with one.
+  const emojiSets =
+    name !== "entities" || fields.some(field => field.key === "hazardImmunities")
+      ? await loadEmojis()
+      : { blocks: {}, items: {} };
+  const emojis = name === "entities" ? {} : emojiSets[name];
 
   const rows: Row[] = file.rows.map((raw, index) => {
     for (const field of nullable) {
@@ -138,6 +143,7 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
     facets: new Map(),
     mapColors: file.mapColors ?? {},
     emojis,
+    emojiSets,
     tagBlocks: name === "blocks" ? indexBlockTags(rows) : new Map(),
   };
 }

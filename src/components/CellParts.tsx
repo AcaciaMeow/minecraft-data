@@ -6,19 +6,42 @@ import { valueBadge } from "#lib/cell-fill.ts";
 import { lookupMapColor } from "#lib/map-colors.ts";
 import { displayValue } from "#lib/query/evaluate.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
+import { arrayIconSet, valueIcon } from "#lib/value-icons.ts";
 
+import { BlockEmoji } from "./BlockEmoji.tsx";
 import { PlacementConditions } from "./PlacementConditions.tsx";
+import { useValueEmojiSets } from "./TagBlocksContext.tsx";
 
 export type MapColors = Record<string, string>;
 
-export function ArrayCells({ items, numeric }: { items: string[]; numeric: boolean }) {
+export function ArrayCells({ items, numeric, fieldKey }: { items: string[]; numeric: boolean; fieldKey: string }) {
+  const emojiSets = useValueEmojiSets();
+  const iconSet = arrayIconSet(fieldKey);
   return (
     <span className={`array-cells${numeric ? " is-numeric" : " is-vertical"}`}>
-      {items.map(item => (
-        <span className="array-cell" key={item}>
-          <span className="array-cell-text">{item}</span>
-        </span>
-      ))}
+      {items.map((item, index) => {
+        const icon = iconSet ? emojiSets[iconSet][item] : undefined;
+        return (
+          <span className="array-cell" key={`${item}-${index}`}>
+            {icon && <BlockEmoji src={icon} />}
+            <span className="array-cell-text">{item}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** A scalar value with its decoration icon in front; plain text when it has none. */
+export function ValueWithIcon({ value, fieldKey }: { value: string; fieldKey: string }) {
+  const emojiSets = useValueEmojiSets();
+  const icon = valueIcon(fieldKey, value);
+  const src = icon ? emojiSets[icon.set][icon.id] : undefined;
+  if (!src) return <>{value}</>;
+  return (
+    <span className="cell-icon-text">
+      <BlockEmoji src={src} />
+      {value}
     </span>
   );
 }
@@ -61,8 +84,8 @@ export function ConditionalValueView({
     if (value.length === 0) return <span className="cell-missing">—</span>;
     const numeric = value.every((item): item is number => typeof item === "number");
     const items = value.map(item => (numeric ? formatNumber(item) : displayValue(item)));
-    return <ArrayCells items={items} numeric={numeric} />;
+    return <ArrayCells items={items} numeric={numeric} fieldKey={fieldKey} />;
   }
   if (fieldKey === "mapColor" && typeof value === "string") return <MapColor value={value} mapColors={mapColors} />;
-  return String(value);
+  return <ValueWithIcon value={String(value)} fieldKey={fieldKey} />;
 }

@@ -305,6 +305,50 @@ test("entity names use a narrower cap than blocks and items", () => {
   expect(entityWidth).toBe(ENTITY_NAME_MAX_CH * ch + 4);
 });
 
+test("decorated values reserve an icon slot", () => {
+  const iconField: FieldInfo = {
+    key: "preferredToolType",
+    label: "T",
+    group: "Tools",
+    kind: "string",
+    nullable: false,
+  };
+  const plainField: FieldInfo = { ...iconField, key: "soundType" };
+  const rows: Row[] = [{ id: "stone", preferredToolType: "pickaxe", soundType: "pickaxe" }];
+
+  const [iconWidth] = measureColumnWidths([iconField], rows, measure, ch, metrics);
+  const [plainWidth] = measureColumnWidths([plainField], rows, measure, ch, metrics);
+  expect(iconWidth! - plainWidth!).toBe(metrics.blockEmoji);
+});
+
+test("id arrays reserve an icon slot per entry", () => {
+  const iconField: FieldInfo = { key: "repairItems", label: "R", group: "Equipment", kind: "array", nullable: false };
+  const plainField: FieldInfo = { ...iconField, key: "blockTags" };
+  const rows: Row[] = [{ id: "shield", repairItems: ["diamond", "iron_ingot"], blockTags: ["diamond", "iron_ingot"] }];
+
+  const [iconWidth] = measureColumnWidths([iconField], rows, measure, ch, metrics);
+  const [plainWidth] = measureColumnWidths([plainField], rows, measure, ch, metrics);
+  expect(iconWidth! - plainWidth!).toBe(2 * metrics.blockEmoji);
+});
+
+test("conditional id arrays reserve an icon slot per entry", () => {
+  const iconField: FieldInfo = {
+    key: "hazardImmunities",
+    label: "H",
+    group: "Spawning",
+    kind: "mixed",
+    nullable: false,
+    conditional: true,
+  };
+  const plainField: FieldInfo = { ...iconField, key: "blockTags" };
+  const value = { "variant=a": ["powder_snow", "wither_rose"] };
+  const rows: Row[] = [{ id: "fox", hazardImmunities: value, blockTags: value }];
+
+  const [iconWidth] = measureColumnWidths([iconField], rows, measure, ch, metrics);
+  const [plainWidth] = measureColumnWidths([plainField], rows, measure, ch, metrics);
+  expect(iconWidth! - plainWidth!).toBe(2 * metrics.blockEmoji);
+});
+
 test("column widths cover the widest row in the dataset", () => {
   const narrow = measureColumnWidths(fields, [base], measure, ch, metrics);
   const wide = measureColumnWidths(

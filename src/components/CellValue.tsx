@@ -12,7 +12,7 @@ import { hasSelectedFacet } from "#lib/facets.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
 
 import { BlockEmoji } from "./BlockEmoji.tsx";
-import { ArrayCells, ConditionalValueView, MapColor, type MapColors } from "./CellParts.tsx";
+import { ArrayCells, ConditionalValueView, MapColor, ValueWithIcon, type MapColors } from "./CellParts.tsx";
 import { MemberList } from "./MemberList.tsx";
 import { PlacementConditions } from "./PlacementConditions.tsx";
 import { useEmojis } from "./TagBlocksContext.tsx";
@@ -71,7 +71,7 @@ export const CellValue = memo(function CellValue({
     if (value.length === 0) return <span className="cell-missing">—</span>;
     const numeric = value.every((item): item is number => typeof item === "number");
     const items = value.map(item => (numeric ? formatNumber(item) : String(item)));
-    return <ArrayCells items={items} numeric={numeric} />;
+    return <ArrayCells items={items} numeric={numeric} fieldKey={field.key} />;
   }
 
   if (typeof value === "object") {
@@ -110,7 +110,11 @@ export const CellValue = memo(function CellValue({
     return <MapColor value={value} mapColors={mapColors} />;
   }
 
-  return <span className="cell-text">{String(value)}</span>;
+  return (
+    <span className="cell-text">
+      <ValueWithIcon value={String(value)} fieldKey={field.key} />
+    </span>
+  );
 });
 
 const FAMILY_EMOJI_INTERVAL = 4000;

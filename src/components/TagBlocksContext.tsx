@@ -15,3 +15,16 @@ export const EmojiContext = createContext<Record<string, string>>({});
 export function useEmojis(): Record<string, string> {
   return useContext(EmojiContext);
 }
+
+/** Both emoji sets, for value decorations that need item icons on blocks or block icons on entities. */
+export const ValueEmojiContext = createContext<{
+  blocks: Record<string, string>;
+  items: Record<string, string>;
+}>({ blocks: {}, items: {} });
+
+export function useValueEmojiSets(): {
+  blocks: Record<string, string>;
+  items: Record<string, string>;
+} {
+  return useContext(ValueEmojiContext);
+}

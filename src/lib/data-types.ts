@@ -63,6 +63,8 @@ export interface Dataset {
   mapColors: Record<string, string>;
   /** Block id to emoji image URL. */
   emojis: Record<string, string>;
+  /** Both emoji sets, for decorations that need the other one than the dataset's own. */
+  emojiSets?: { blocks: Record<string, string>; items: Record<string, string> };
   /** Every block tag and the blocks that carry it. */
   tagBlocks: Map<string, FamilyMember[]>;
 }
