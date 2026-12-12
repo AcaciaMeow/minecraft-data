@@ -13,7 +13,8 @@ export interface FieldMeta {
   order?: number;
 }
 
-type FieldMetaWithoutKey = Omit<FieldMeta, "key">;
+/** Every field needs a description; `""` means no hint yet, so gaps stay greppable. */
+type FieldMetaWithoutKey = Omit<FieldMeta, "key"> & { description: string };
 
 interface DatasetMeta {
   title: string;
@@ -584,7 +585,7 @@ const DATASET_FIELDS = {
   entities: ENTITY_FIELDS,
 };
 
-type DatasetFieldKey<D extends DatasetName> = keyof (typeof DATASET_FIELDS)[D] & string;
+export type DatasetFieldKey<D extends DatasetName> = keyof (typeof DATASET_FIELDS)[D] & string;
 
 /** Visible columns at first load, in display order. */
 export const DEFAULT_COLUMNS: { [D in DatasetName]: readonly DatasetFieldKey<D>[] } = {

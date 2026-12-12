@@ -13,6 +13,7 @@ import {
   matchLocale,
   saveLocale,
 } from "#i18n/locales.ts";
+import type { LocaleDefinition } from "#i18n/types.ts";
 import type { Dataset } from "#lib/data-types.ts";
 
 test("messages interpolate named parameters", () => {
@@ -147,4 +148,13 @@ test("field overrides from a language replace labels and descriptions", async ()
   expect(localized.fields[0]?.label).toBe("Tempo di distruzione");
   expect(localized.fields[0]?.description).toBe("Durezza in secondi; -1 significa indistruttibile.");
   expect(localized.fields[0]?.group).toBe("Physics");
+});
+
+test("field overrides only accept keys that exist in the dataset", () => {
+  const valid: LocaleDefinition = { ...en, fields: { blocks: { destroyTime: { label: "Hardness" } } } };
+  expect(valid.fields?.blocks?.destroyTime?.label).toBe("Hardness");
+
+  // @ts-expect-error an unknown field key is a type error
+  const invalid: LocaleDefinition = { ...en, fields: { blocks: { notAField: { label: "x" } } } };
+  expect(invalid).toBeDefined();
 });

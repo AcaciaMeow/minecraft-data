@@ -1,4 +1,6 @@
-import type { DatasetName } from "#data/fields.ts";
+import type { DatasetFieldKey, DatasetName } from "#data/fields.ts";
+
+import type { RichKey } from "./core.ts";
 
 export type Params = Record<string, string | number | undefined>;
 
@@ -24,8 +26,9 @@ export interface LocaleDefinition {
   name: string;
   messages: Catalog;
   /** Messages with inline code, kept as tokens instead of markup strings. */
-  rich?: Record<string, RichMessage>;
+  rich?: Partial<Record<RichKey, RichMessage>>;
   /** English group name to its translation. */
   fieldGroups: Record<string, string>;
-  fields?: Partial<Record<DatasetName, Record<string, FieldOverride>>>;
+  /** Overrides keyed by the dataset's field keys; an unknown key is a type error. */
+  fields?: { [D in DatasetName]?: Partial<Record<DatasetFieldKey<D>, FieldOverride>> };
 }

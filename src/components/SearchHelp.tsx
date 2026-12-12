@@ -103,11 +103,13 @@ export function SearchHelp({ dataset, referenceDataset, engine, examples, onInse
                       {field.label}
                     </button>
                   </Tooltip.Trigger>
-                  <Portal>
-                    <Tooltip.Positioner className="tooltip-positioner">
-                      <Tooltip.Content className="tooltip tooltip-description">{field.description}</Tooltip.Content>
-                    </Tooltip.Positioner>
-                  </Portal>
+                  {field.description && (
+                    <Portal>
+                      <Tooltip.Positioner className="tooltip-positioner">
+                        <Tooltip.Content className="tooltip tooltip-description">{field.description}</Tooltip.Content>
+                      </Tooltip.Positioner>
+                    </Portal>
+                  )}
                 </Tooltip.Root>
               ))}
             </div>

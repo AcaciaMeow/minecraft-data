@@ -1,10 +1,13 @@
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 
 import { localeDefinition } from "./locales.ts";
+import type { FieldOverride } from "./types.ts";
 
 function localizeField(dataset: Dataset, field: FieldInfo, locale: string): FieldInfo {
   const definition = localeDefinition(locale);
-  const override = definition.fields?.[dataset.name]?.[field.key];
+  // `field.key` is a runtime string, so the checked key type is widened only for this lookup.
+  const overrides: Partial<Record<string, FieldOverride>> | undefined = definition.fields?.[dataset.name];
+  const override = overrides?.[field.key];
   return {
     ...field,
     group: definition.fieldGroups[field.group] ?? field.group,
