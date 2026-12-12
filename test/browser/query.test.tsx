@@ -25,6 +25,18 @@ const manifest = {
         entities: "26.2/entities.json",
       },
     },
+    {
+      id: "26.1",
+      datasets: {
+        blocks: "26.1/blocks.json",
+      },
+    },
+    {
+      id: "26.0",
+      datasets: {
+        blocks: "26.0/blocks.json",
+      },
+    },
   ],
 };
 
@@ -264,4 +276,109 @@ test("a space typed into an empty query settles instead of re-rendering forever"
   await waitFor(() => expect(search.value).toBe(" "));
   await new Promise(resolve => setTimeout(resolve, 300));
   expect(screen.queryByRole("combobox", { name: /Search blocks/i })).toBe(search);
+});
+
+test("a long value list scrolls and reaches its last suggestion from the keyboard", async () => {
+  window.history.replaceState({}, "", "/blocks?v=26.1");
+  const manyRows = Array.from({ length: 60 }, (_, index) => ({
+    id: `block_${index}`,
+    name: `Block ${String(index).padStart(2, "0")}`,
+    destroyTime: index,
+    liquid: false,
+    fullCube: true,
+  }));
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), window.location.href);
+    if (url.pathname.endsWith("/data/manifest.json")) return json(manifest);
+    if (url.pathname.endsWith("/blocks.json")) return json({ version: "26.1", fields, rows: manyRows });
+    if (url.pathname.endsWith("/emojis/manifest.json")) return json({ blocks: {}, items: {} });
+    return new Response("not found", { status: 404 });
+  });
+
+  const { router } = await import("../../src/router.tsx");
+  render(
+    <ClientThemeProvider>
+      <RouterProvider router={router} />
+    </ClientThemeProvider>,
+  );
+
+  await router.navigate({ to: "/blocks", search: { v: "26.1", q: undefined, prop: undefined, filter: undefined } });
+  const search = (await screen.findByRole("combobox", { name: /Search blocks/i })) as HTMLInputElement;
+  const user = userEvent.setup();
+  await user.click(search);
+  window.scrollTo(0, 50);
+  await user.type(search, "name = ");
+  await waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBe("name = "));
+  // Syncing the query into the URL must not scroll the page back to the top.
+  expect(window.scrollY).toBe(50);
+  await waitFor(() => expect(search.getAttribute("aria-expanded")).toBe("true"));
+  await waitFor(() => expect(document.querySelector(".suggestion-scroll")).toBeTruthy());
+
+  const scroller = document.querySelector(".suggestion-scroll") as HTMLElement;
+  const panel = document.querySelector(".suggestions-panel") as HTMLElement;
+  const footer = document.querySelector(".suggestion-footer") as HTMLElement;
+  expect(scroller.getAttribute("role")).toBe("group");
+  expect(scroller.getAttribute("aria-label")).toBe("Values (60)");
+  expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+  expect(document.querySelectorAll(".suggestion-item").length).toBeLessThan(60);
+
+  const footerRect = footer.getBoundingClientRect();
+  expect(panel.getBoundingClientRect().bottom - footerRect.bottom).toBeLessThan(8);
+  scroller.scrollTop = scroller.scrollHeight / 2;
+  expect(Math.abs(footer.getBoundingClientRect().top - footerRect.top)).toBeLessThan(1);
+
+  await user.keyboard("{End}");
+  await screen.findByText("Block 59", { selector: ".suggestion-label" });
+
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(search.value).toContain("Block 59"));
+});
+
+test("a scrollable short list keeps the hints pinned while navigating", async () => {
+  window.history.replaceState({}, "", "/blocks?v=26.0");
+  const manyRows = Array.from({ length: 20 }, (_, index) => ({
+    id: `block_${index}`,
+    name: `Block ${String(index).padStart(2, "0")}`,
+    destroyTime: index,
+    liquid: false,
+    fullCube: true,
+  }));
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), window.location.href);
+    if (url.pathname.endsWith("/data/manifest.json")) return json(manifest);
+    if (url.pathname.endsWith("/blocks.json")) return json({ version: "26.0", fields, rows: manyRows });
+    if (url.pathname.endsWith("/emojis/manifest.json")) return json({ blocks: {}, items: {} });
+    return new Response("not found", { status: 404 });
+  });
+
+  const { router } = await import("../../src/router.tsx");
+  render(
+    <ClientThemeProvider>
+      <RouterProvider router={router} />
+    </ClientThemeProvider>,
+  );
+
+  await router.navigate({ to: "/blocks", search: { v: "26.0", q: undefined, prop: undefined, filter: undefined } });
+  const search = (await screen.findByRole("combobox", { name: /Search blocks/i })) as HTMLInputElement;
+  const user = userEvent.setup();
+  await user.click(search);
+  await user.type(search, "name = ");
+  await waitFor(() => expect(search.getAttribute("aria-expanded")).toBe("true"));
+  await waitFor(() => expect(document.querySelectorAll(".suggestion-item").length).toBe(20));
+
+  const scroller = document.querySelector(".suggestion-scroll") as HTMLElement;
+  const panel = document.querySelector(".suggestions-panel") as HTMLElement;
+  const footer = document.querySelector(".suggestion-footer") as HTMLElement;
+  expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+
+  const footerRect = footer.getBoundingClientRect();
+  expect(panel.getBoundingClientRect().bottom - footerRect.bottom).toBeLessThan(8);
+
+  await user.keyboard("{End}");
+  await screen.findByText("Block 19", { selector: ".suggestion-label" });
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+  expect(Math.abs(footer.getBoundingClientRect().top - footerRect.top)).toBeLessThan(1);
+
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(search.value).toContain("Block 19"));
 });

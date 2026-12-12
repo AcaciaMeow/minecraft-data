@@ -271,7 +271,7 @@ export class SuggestionEngine {
   private blockSuggestions(needle: string): Suggestion[] {
     const matches = needle ? this.blockFuse.search(needle).map(result => result.item) : this.blocks;
     return withGroupTotal(
-      matches.slice(0, 8).map(block => ({
+      matches.map(block => ({
         id: `block-${block.id}`,
         kind: "value" as const,
         group: t("suggest.group.blocks"),
@@ -356,7 +356,7 @@ export class SuggestionEngine {
     }
 
     const known = matches.filter(item => item.value !== null);
-    const suggestions = known.slice(0, 8).map(item => ({
+    const suggestions = known.map(item => ({
       id: `value-${field.key}-${item.key}`,
       kind: "value" as const,
       group: t("suggest.group.values"),

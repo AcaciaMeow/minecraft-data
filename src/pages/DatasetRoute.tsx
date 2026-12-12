@@ -62,6 +62,8 @@ function DatasetRoutePage({ name }: { name: DatasetName }) {
         to,
         search: previous => ({ v: previous.v, q: query || undefined, prop: previous.prop, filter: previous.filter }),
         replace: true,
+        // The URL mirrors the local state; typing must not scroll the page back to the top.
+        resetScroll: false,
       });
     },
     [navigate, to],
@@ -73,6 +75,7 @@ function DatasetRoutePage({ name }: { name: DatasetName }) {
         to,
         search: previous => ({ v: previous.v, q: previous.q, prop: columns, filter: previous.filter }),
         replace: true,
+        resetScroll: false,
       });
     },
     [navigate, to],
@@ -84,6 +87,7 @@ function DatasetRoutePage({ name }: { name: DatasetName }) {
         to,
         search: previous => ({ v: previous.v, q: previous.q, prop: previous.prop, filter: filters }),
         replace: true,
+        resetScroll: false,
       });
     },
     [navigate, to],

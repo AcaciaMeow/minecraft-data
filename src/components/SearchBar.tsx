@@ -2,6 +2,7 @@ import { Combobox, createListCollection, useCombobox } from "@ark-ui/react/combo
 import { useHotkeys } from "@ark-ui/react/hotkeys";
 import { Portal } from "@ark-ui/react/portal";
 import { Tooltip } from "@ark-ui/react/tooltip";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { X } from "lucide-react";
 import {
   forwardRef,
@@ -13,6 +14,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 import type { MessageKey } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
@@ -58,6 +60,13 @@ const EXAMPLES: Record<Dataset["name"], string[]> = {
     "undead AND NOT fireImmune",
   ],
 };
+
+/** Above this many suggestions the list renders only visible rows; the panel scrolls either way. */
+const VIRTUALIZE_AFTER = 40;
+
+type SuggestionRow =
+  | { kind: "group"; key: string; group: string; total: number }
+  | { kind: "item"; key: string; item: Suggestion; index: number };
 
 export interface SearchBarHandle {
   selectSpan(start: number, end: number): void;
@@ -109,6 +118,41 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   const currentToken = tokens.find(token => cursor >= token.start && cursor <= token.end);
   const needle = currentToken?.type === "string" ? currentToken.value : (currentToken?.value ?? "");
 
+  // Long value and block lists are flattened with their group labels so only the rows in view mount.
+  const longList = suggestions.length > VIRTUALIZE_AFTER;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { rows, longGroup } = useMemo<{ rows: SuggestionRow[]; longGroup: string | null }>(() => {
+    if (!longList) return { rows: [], longGroup: null };
+    const flatIndex = new Map(collection.items.map((item, index) => [item.id, index]));
+    const result: SuggestionRow[] = [];
+    let groupCount = 0;
+    let singleLabel: string | null = null;
+    for (const [group, items] of collection.group()) {
+      groupCount += 1;
+      const total = items[0]?.groupTotal ?? items.length;
+      singleLabel = `${group} (${total})`;
+      result.push({ kind: "group", key: `group:${group}`, group, total });
+      for (const item of items) {
+        result.push({ kind: "item", key: `item:${item.id}`, item, index: flatIndex.get(item.id) ?? 0 });
+      }
+    }
+    return { rows: result, longGroup: groupCount === 1 ? singleLabel : null };
+  }, [collection, longList]);
+  const rowIndexByItem = useMemo(() => {
+    const mapping: number[] = [];
+    rows.forEach((row, rowIndex) => {
+      if (row.kind === "item") mapping[row.index] = rowIndex;
+    });
+    return mapping;
+  }, [rows]);
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: index => (rows[index]?.kind === "group" ? 26 : 32),
+    overscan: 8,
+    getItemKey: index => rows[index]?.key ?? index,
+  });
+
   const combobox = useCombobox({
     collection,
     inputValue: query,
@@ -121,6 +165,21 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
     positioning: { strategy: "absolute" },
     // The suggestions must not become a nested layer of an open popover, which would close them with it.
     disableLayer: true,
+    scrollToIndexFn: details => {
+      if (!longList) {
+        const element = details.getElement();
+        const scroller = scrollRef.current;
+        if (!element || !scroller) return;
+        const row = element.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        if (row.top < view.top) scroller.scrollTop -= view.top - row.top;
+        else if (row.bottom > view.bottom) scroller.scrollTop += row.bottom - view.bottom;
+        return;
+      }
+      const rowIndex = rowIndexByItem[details.index];
+      if (rowIndex === undefined) return;
+      flushSync(() => virtualizer.scrollToIndex(rowIndex, { align: "center", behavior: "auto" }));
+    },
     onOpenChange: details => setOpen(details.open),
     onInputValueChange: details => {
       if (details.reason !== "input-change") return;
@@ -292,6 +351,45 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
     onQueryChange(insertion.query);
   }
 
+  function suggestionContent(item: Suggestion): ReactNode {
+    return (
+      <>
+        <span className={`suggestion-kind kind-${item.kind}`}>{kindLabel(item.kind, t)}</span>
+        <Combobox.ItemText className="suggestion-label">
+          <Highlight text={item.label} needle={needle} />
+        </Combobox.ItemText>
+        {item.detail && <span className="suggestion-detail">{item.detail}</span>}
+        {item.kind === "recent" && (
+          <button
+            type="button"
+            className="suggestion-remove"
+            aria-label={t("search.removeRecent", { query: item.label })}
+            onPointerDown={event => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            onClick={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              onRemoveRecent(item.label);
+              inputRef.current?.focus();
+            }}
+          >
+            <X size={12} />
+          </button>
+        )}
+      </>
+    );
+  }
+
+  const suggestionsFooter = (
+    <div className="suggestion-footer">
+      <span>{t("search.hint.navigate")}</span>
+      <span>{t("search.hint.insert")}</span>
+      <span>{t("search.hint.close")}</span>
+    </div>
+  );
+
   const examples = EXAMPLES[dataset.name];
 
   return (
@@ -402,48 +500,65 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
               <Combobox.Content className="suggestions-panel">
                 {suggestions.length === 0 ? (
                   <Combobox.Empty className="suggestion-empty">{t("search.empty")}</Combobox.Empty>
+                ) : longList ? (
+                  <>
+                    <div
+                      className="suggestion-scroll"
+                      ref={scrollRef}
+                      role={longGroup ? "group" : undefined}
+                      aria-label={longGroup ?? undefined}
+                    >
+                      <div className="suggestion-track" style={{ height: virtualizer.getTotalSize() }}>
+                        {virtualizer.getVirtualItems().map(virtualItem => {
+                          const row = rows[virtualItem.index]!;
+                          const style = { transform: `translateY(${virtualItem.start}px)` };
+                          return row.kind === "group" ? (
+                            <div
+                              key={row.key}
+                              data-index={virtualItem.index}
+                              ref={virtualizer.measureElement}
+                              className="suggestion-group-label suggestion-virtual-row"
+                              aria-hidden
+                              style={style}
+                            >
+                              {row.group} ({row.total})
+                            </div>
+                          ) : (
+                            <Combobox.Item
+                              key={row.key}
+                              item={row.item}
+                              className="suggestion-item suggestion-virtual-row"
+                              data-index={virtualItem.index}
+                              ref={virtualizer.measureElement}
+                              aria-setsize={suggestions.length}
+                              aria-posinset={row.index + 1}
+                              style={style}
+                            >
+                              {suggestionContent(row.item)}
+                            </Combobox.Item>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {suggestionsFooter}
+                  </>
                 ) : (
                   <>
-                    {collection.group().map(([group, items]) => (
-                      <Combobox.ItemGroup className="suggestion-group" key={group}>
-                        <Combobox.ItemGroupLabel className="suggestion-group-label">
-                          {group} ({items[0]?.groupTotal ?? items.length})
-                        </Combobox.ItemGroupLabel>
-                        {items.map(item => (
-                          <Combobox.Item className="suggestion-item" item={item} key={item.id}>
-                            <span className={`suggestion-kind kind-${item.kind}`}>{kindLabel(item.kind, t)}</span>
-                            <Combobox.ItemText className="suggestion-label">
-                              <Highlight text={item.label} needle={needle} />
-                            </Combobox.ItemText>
-                            {item.detail && <span className="suggestion-detail">{item.detail}</span>}
-                            {item.kind === "recent" && (
-                              <button
-                                type="button"
-                                className="suggestion-remove"
-                                aria-label={t("search.removeRecent", { query: item.label })}
-                                onPointerDown={event => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                }}
-                                onClick={event => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  onRemoveRecent(item.label);
-                                  inputRef.current?.focus();
-                                }}
-                              >
-                                <X size={12} />
-                              </button>
-                            )}
-                          </Combobox.Item>
-                        ))}
-                      </Combobox.ItemGroup>
-                    ))}
-                    <div className="suggestion-footer">
-                      <span>{t("search.hint.navigate")}</span>
-                      <span>{t("search.hint.insert")}</span>
-                      <span>{t("search.hint.close")}</span>
+                    <div className="suggestion-scroll" ref={scrollRef}>
+                      {collection.group().map(([group, items]) => (
+                        <Combobox.ItemGroup className="suggestion-group" key={group}>
+                          <Combobox.ItemGroupLabel className="suggestion-group-label">
+                            {group} ({items[0]?.groupTotal ?? items.length})
+                          </Combobox.ItemGroupLabel>
+                          {items.map(item => (
+                            <Combobox.Item className="suggestion-item" item={item} key={item.id}>
+                              {suggestionContent(item)}
+                            </Combobox.Item>
+                          ))}
+                        </Combobox.ItemGroup>
+                      ))}
                     </div>
+                    {suggestionsFooter}
                   </>
                 )}
               </Combobox.Content>

@@ -67,9 +67,9 @@ test("the header controls render while the manifest is still loading", async () 
   );
 
   expect(await screen.findByRole("button", { name: "Settings" })).toBeTruthy();
-  const version = (await screen.findByRole("combobox", { name: "Minecraft version" })) as HTMLSelectElement;
-  expect(version.disabled).toBe(true);
-  expect(version.value).toBe("");
+  // The version picker appears only once the manifest is known; while loading the header shows its placeholder.
+  expect(document.querySelector(".skeleton-version")).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "Minecraft version" })).toBe(null);
   expect(document.querySelector(".table-footer")).toBe(null);
 
   resolveManifest(json(manifest));

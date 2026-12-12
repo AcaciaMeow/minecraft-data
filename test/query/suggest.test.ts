@@ -110,6 +110,32 @@ test("values follow an operator", () => {
   expect(suggest(`soundType = `).some(item => item.label === "wood")).toBeTruthy();
 });
 
+test("every property value is suggested, not only the first eight", () => {
+  const manyRows: Row[] = Array.from({ length: 12 }, (_, index) => ({
+    id: `block_${index}`,
+    name: `Block ${String(index).padStart(2, "0")}`,
+    destroyTime: index,
+    liquid: false,
+    soundType: "stone",
+    blockTags: [],
+  }));
+  const manyEngine = new SuggestionEngine({ ...dataset, rows: manyRows });
+  const values = manyEngine.suggest({ query: "name = ", cursor: 7, recent: [] });
+  expect(values).toHaveLength(12);
+  expect(values[0]?.groupTotal).toBe(12);
+});
+
+test("every block is suggested for a support term, not only the first eight", () => {
+  const manyRows: Row[] = Array.from({ length: 12 }, (_, index) => ({
+    id: `block_${index}`,
+    name: `Block ${String(index).padStart(2, "0")}`,
+  }));
+  const manyEngine = new SuggestionEngine({ ...dataset, rows: manyRows });
+  const suggestions = manyEngine.suggest({ query: "supportsAbove ", cursor: 14, recent: [] });
+  expect(suggestions).toHaveLength(12);
+  expect(suggestions[0]?.groupTotal).toBe(12);
+});
+
 test("boolean values are suggested", () => {
   expect(
     suggest("liquid = ")

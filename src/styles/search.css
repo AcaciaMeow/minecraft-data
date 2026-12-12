@@ -198,9 +198,11 @@
 }
 
 .suggestions-panel {
+  display: flex;
+  flex-direction: column;
   width: min(660px, calc(100vw - 32px));
   max-height: 380px;
-  overflow: auto;
+  overflow: hidden;
   padding: 4px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
@@ -208,7 +210,26 @@
   box-shadow:
     0 16px 40px rgb(0 0 0 / 12%),
     0 2px 8px rgb(0 0 0 / 6%);
+}
+
+/* The rows scroll; the hints stay pinned to the bottom. */
+.suggestion-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
   scrollbar-width: thin;
+}
+
+.suggestion-track {
+  position: relative;
+  width: 100%;
+}
+
+.suggestion-virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
 }
 
 .suggestion-group {
@@ -314,6 +335,7 @@
 
 .suggestion-footer {
   display: flex;
+  flex: none;
   gap: 12px;
   padding: 7px 8px 4px;
   border-top: 1px solid var(--line);
