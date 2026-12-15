@@ -450,7 +450,7 @@ export default {
         description:
           "由相邻条件项按 OR 组合、再按 AND 连接的子句；条件项可包含可选的 `relation`、`predicate`（如 `solid`、`tag=x` 或 `light>=8`），以及表示条件不成立时为真的 `negated`。`[]` 表示无限制，`null` 表示无法从源码归纳。",
       },
-      conductsRedstone: { label: "红石导体", description: "方块是否传导红石；布尔值或条件映射。" },
+      conductsRedstone: { label: "红石导体(可充能)", description: "方块是否传导红石；布尔值或条件映射。" },
       redirectsRedstoneDust: {
         label: "重定向红石粉",
         description: "方块是否重定向红石粉；true、false 或 `directional`。",
